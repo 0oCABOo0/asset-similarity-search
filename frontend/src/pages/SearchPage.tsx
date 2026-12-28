@@ -35,10 +35,21 @@ export default function SearchPage() {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const results = useMemo(() => assets
-    .filter((asset) => (category === 'All' || asset.category === category))
-    .filter((asset) => (style === 'All' || asset.style === style))
-    .slice(0, 4), [assets, category, style]);
+  const results = useMemo(() => {
+    const fileWords = (file?.name ?? '').toLowerCase().replace(/\.[^.]+$/, '').split(/[^a-zа-я0-9]+/i).filter((word) => word.length > 2);
+    return assets
+      .filter((asset) => (category === 'All' || asset.category === category))
+      .filter((asset) => (style === 'All' || asset.style === style))
+      .map((asset) => {
+        const tagMatches = asset.tags.filter((tag) => fileWords.some((word) => tag.toLowerCase().includes(word) || word.includes(tag.toLowerCase()))).length;
+        const titleMatches = fileWords.some((word) => asset.title.toLowerCase().includes(word));
+        const score = (style === 'All' ? 0 : 2) + (category === 'All' ? 0 : 2) + tagMatches * 2 + (titleMatches ? 1 : 0);
+        return { asset, score };
+      })
+      .sort((a, b) => b.score - a.score || a.asset.title.localeCompare(b.asset.title))
+      .slice(0, 4)
+      .map(({ asset }) => asset);
+  }, [assets, category, style, file]);
 
   const selectFile = (selected: File | undefined) => {
     if (!selected) return;
@@ -121,13 +132,13 @@ export default function SearchPage() {
             <TuneRounded />
             <Box>
               <Typography fontWeight={600}>Стилевое сходство</Typography>
-              <Typography variant="body2" color="text.secondary">Подборка демонстрирует фильтрацию по типу и стилю ассета.</Typography>
+              <Typography variant="body2" color="text.secondary">Демо-ранжирование учитывает выбранные категорию, стиль и совпадения слов с названием файла и тегами.</Typography>
             </Box>
           </Box>
           <Button fullWidth variant="contained" onClick={handleSearch} disabled={isSearching} startIcon={isSearching ? <CircularProgress size={16} color="inherit" /> : <SearchRounded />}>
             {isSearching ? 'Подбираем ассеты…' : 'Запустить поиск'}
           </Button>
-          <Typography variant="caption" color="text.secondary">Демо-режим: нейросетевое сравнение изображений пока не подключено.</Typography>
+          <Typography variant="caption" color="text.secondary">Это демонстрационное ранжирование по метаданным каталога, а не анализ пикселей или работа нейросети.</Typography>
         </Box>
       </Paper>
       {hasSearched && (

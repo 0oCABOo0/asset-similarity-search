@@ -1,24 +1,77 @@
-import { useMemo } from 'react';
-import { ArrowBackRounded, FavoriteRounded, FavoriteBorderRounded, ShareOutlined } from '@mui/icons-material';
-import { Box, Button, Chip, Grid, Paper, Stack, Typography } from '@mui/material';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { ArrowBackRounded, DeleteOutlineRounded, EditOutlined, FavoriteRounded, FavoriteBorderRounded, ShareOutlined } from '@mui/icons-material';
+import {
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Grid, MenuItem, Paper, Stack, TextField, Typography,
+} from '@mui/material';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAssets } from '../entities/asset/AssetContext';
 import { useFavorites } from '../features/favorites/FavoritesContext';
+import { useAuth } from '../features/auth/AuthContext';
 import AssetCard from '../entities/asset/AssetCard';
+import { STYLES } from '../entities/asset/types';
 
 export default function AssetDetailsPage() {
   const { assetId } = useParams();
-  const { assets } = useAssets();
+  const navigate = useNavigate();
+  const { assets, categories, updateAsset, deleteAsset, loading } = useAssets();
   const { isFavorite, toggleFavorite } = useFavorites();
-  const asset = assets.find((item) => item.id === assetId);
-  const related = useMemo(() => asset ? assets.filter((item) => item.id !== asset.id && item.style === asset.style).slice(0, 3) : [], [assets, asset]);
+  const { user } = useAuth();
+  const [editOpen, setEditOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('');
+  const [style, setStyle] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
+  const asset = assets.find((item) => item.id === assetId);
+  const related = asset ? assets.filter((item) => item.id !== asset.id && item.style === asset.style).slice(0, 3) : [];
+
+  if (loading && !asset) return <Box sx={{ py: 8, display: 'grid', placeItems: 'center' }}>Загружаем ассет…</Box>;
   if (!asset) return <Paper className="empty-state" elevation={0}><Typography variant="h3">Ассет не найден</Typography><Button component={Link} to="/">Вернуться в каталог</Button></Paper>;
   const favorite = isFavorite(asset.id);
+
+  const openEdit = () => {
+    setTitle(asset.title);
+    setDescription(asset.description);
+    setCategory(asset.category);
+    setStyle(asset.style);
+    setError('');
+    setEditOpen(true);
+  };
+
+  const saveChanges = async () => {
+    if (title.trim().length < 2) {
+      setError('Название должно содержать минимум два символа.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await updateAsset(asset.id, { title: title.trim(), description, category, style });
+      setEditOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сохранить изменения.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeAsset = async () => {
+    if (!window.confirm(`Удалить ассет «${asset.title}»?`)) return;
+    try {
+      await deleteAsset(asset.id);
+      navigate('/');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось удалить ассет.');
+    }
+  };
 
   return (
     <Box>
       <Button component={Link} to="/" startIcon={<ArrowBackRounded />} className="back-button">Назад в каталог</Button>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Grid container spacing={3} className="details-grid">
         <Grid size={{ xs: 12, lg: 7 }}>
           <Paper className="details-image-panel" elevation={0}><img src={asset.imagePath} alt={asset.title} /></Paper>
@@ -28,20 +81,43 @@ export default function AssetDetailsPage() {
           <Typography variant="h1" className="details-title">{asset.title}</Typography>
           <Chip label={asset.style} className="style-chip details-style" />
           <Typography color="text.secondary" className="details-description">{asset.description}</Typography>
-          <Stack direction="row" spacing={1} className="details-actions">
-            <Button variant="contained" startIcon={favorite ? <FavoriteRounded /> : <FavoriteBorderRounded />} onClick={() => toggleFavorite(asset.id)}>{favorite ? 'В избранном' : 'В избранное'}</Button>
+          <Stack direction="row" spacing={1} flexWrap="wrap" className="details-actions">
+            <Button variant="contained" startIcon={favorite ? <FavoriteRounded /> : <FavoriteBorderRounded />} onClick={() => user ? void toggleFavorite(asset.id) : navigate('/login')}>{favorite ? 'В избранном' : 'В избранное'}</Button>
             <Button variant="outlined" startIcon={<ShareOutlined />} onClick={() => navigator.clipboard?.writeText(window.location.href)}>Копировать ссылку</Button>
           </Stack>
+          {user && <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+            <Button size="small" startIcon={<EditOutlined />} onClick={openEdit}>Редактировать</Button>
+            <Button size="small" color="error" startIcon={<DeleteOutlineRounded />} onClick={() => void removeAsset()}>Удалить</Button>
+          </Stack>}
           <DividerLine />
           <Typography className="detail-label">Теги</Typography>
           <Stack direction="row" flexWrap="wrap" gap={1}>{asset.tags.map((tag) => <Chip key={tag} label={tag} variant="outlined" className="tag-chip" />)}</Stack>
           <DividerLine />
           <Typography className="detail-label">Цветовая палитра</Typography>
           <Stack direction="row" spacing={1}>{asset.colors.map((color) => <Box key={color} className="palette-swatch" sx={{ bgcolor: color }} title={color} />)}</Stack>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 2 }}>Обновлено: {asset.updatedAt}</Typography>
+          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 2 }}>Добавлено: {asset.updatedAt}</Typography>
         </Grid>
       </Grid>
       {related.length > 0 && <Box className="related-section"><Typography className="eyebrow">SAME VISUAL LANGUAGE</Typography><Typography variant="h2" className="section-heading">Похожие по стилю</Typography><Grid container spacing={2.2}>{related.map((item) => <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4 }}><AssetCard asset={item} /></Grid>)}</Grid></Box>}
+
+      <Dialog open={editOpen} onClose={() => setEditOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Редактировать ассет</DialogTitle>
+        <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField label="Название" value={title} onChange={(event) => setTitle(event.target.value)} />
+          <TextField label="Описание" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+          <TextField select label="Категория" value={category} onChange={(event) => setCategory(event.target.value)}>
+            {categories.map((item) => <MenuItem key={item.id} value={item.name}>{item.name}</MenuItem>)}
+          </TextField>
+          <TextField select label="Стиль" value={style} onChange={(event) => setStyle(event.target.value)}>
+            {STYLES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+          </TextField>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button color="inherit" onClick={() => setEditOpen(false)}>Отмена</Button>
+          <Button variant="contained" onClick={() => void saveChanges()} disabled={saving}>{saving ? 'Сохранение…' : 'Сохранить'}</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

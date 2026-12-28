@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import { AddRounded, ArrowRightAltRounded, AutoAwesomeRounded, SearchRounded } from '@mui/icons-material';
-import { Box, Button, Chip, Grid, InputAdornment, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Grid, InputAdornment, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 import PageTitle from '../shared/components/PageTitle';
 import AssetCard from '../entities/asset/AssetCard';
 import { useAssets } from '../entities/asset/AssetContext';
 import { CATEGORIES, STYLES } from '../entities/asset/types';
 import AddAssetDialog from '../features/catalog/AddAssetDialog';
+import { useAuth } from '../features/auth/AuthContext';
 
 export default function CatalogPage() {
-  const { assets, addAsset } = useAssets();
+  const { assets, addAsset, loading, error } = useAssets();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [style, setStyle] = useState('All');
@@ -28,7 +30,7 @@ export default function CatalogPage() {
         eyebrow="YOUR CREATIVE SPACE"
         title="Библиотека ассетов"
         description="Собирай визуальные референсы и находи графику в едином художественном стиле."
-        action={<Button variant="outlined" startIcon={<AddRounded />} onClick={() => setDialogOpen(true)}>Добавить ассет</Button>}
+        action={user ? <Button variant="outlined" startIcon={<AddRounded />} onClick={() => setDialogOpen(true)}>Добавить ассет</Button> : undefined}
       />
       <Paper className="hero-panel" elevation={0}>
         <Box className="hero-copy">
@@ -45,6 +47,7 @@ export default function CatalogPage() {
         <Box className="hero-orbit orbit-one" />
         <Box className="hero-orbit orbit-two" />
       </Paper>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Box className="section-heading-row">
         <Box>
           <Typography className="eyebrow">CURATED COLLECTION</Typography>
@@ -70,7 +73,7 @@ export default function CatalogPage() {
           {STYLES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
         </TextField>
       </Box>
-      {filteredAssets.length ? (
+      {loading ? <Box sx={{ py: 8, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box> : filteredAssets.length ? (
         <Grid container spacing={2.2}>
           {filteredAssets.map((asset) => (
             <Grid key={asset.id} size={{ xs: 12, sm: 6, lg: 4, xl: 3 }}>
@@ -81,7 +84,7 @@ export default function CatalogPage() {
       ) : (
         <Paper className="empty-state" elevation={0}><SearchRounded /><Typography variant="h3">Ничего не найдено</Typography><Typography color="text.secondary">Попробуй изменить запрос или фильтры.</Typography></Paper>
       )}
-      <AddAssetDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onAdd={addAsset} />
+      {user && <AddAssetDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onAdd={addAsset} />}
     </Box>
   );
 }

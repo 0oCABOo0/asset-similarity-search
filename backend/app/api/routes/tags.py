@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
-from app.models import Tag
+from app.api.deps import get_current_user, get_db
+from app.models import Tag, User
 from app.schemas.tag import TagCreate, TagRead, TagUpdate
 
 router = APIRouter(prefix="/tags", tags=["Tags"])
@@ -27,7 +27,7 @@ def list_tags(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=TagRead, status_code=status.HTTP_201_CREATED)
-def create_tag(data: TagCreate, db: Session = Depends(get_db)):
+def create_tag(data: TagCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     name = data.name.strip()
     check_name(db, name)
     tag = Tag(name=name, slug=make_slug(name))
@@ -46,7 +46,7 @@ def get_tag(tag_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{tag_id}", response_model=TagRead)
-def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db)):
+def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     tag = db.get(Tag, tag_id)
     if tag is None:
         raise HTTPException(status_code=404, detail="Tag not found")
@@ -60,7 +60,7 @@ def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db)):
 
 
 @router.delete("/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_tag(tag_id: int, db: Session = Depends(get_db)):
+def delete_tag(tag_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     tag = db.get(Tag, tag_id)
     if tag is None:
         raise HTTPException(status_code=404, detail="Tag not found")

@@ -1,11 +1,14 @@
 import { FavoriteRounded, FavoriteBorderRounded, ArrowOutwardRounded } from '@mui/icons-material';
 import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, IconButton, Typography } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../features/auth/AuthContext';
 import type { Asset } from './types';
 import { useFavorites } from '../../features/favorites/FavoritesContext';
 
 export default function AssetCard({ asset }: { asset: Asset }) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const favorite = isFavorite(asset.id);
 
   return (
@@ -17,8 +20,8 @@ export default function AssetCard({ asset }: { asset: Asset }) {
         </CardActionArea>
         <IconButton
           className={`favorite-button ${favorite ? 'is-favorite' : ''}`}
-          onClick={() => toggleFavorite(asset.id)}
-          aria-label={favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+          onClick={() => user ? void toggleFavorite(asset.id) : navigate('/login')}
+          aria-label={favorite ? 'Убрать из избранного' : user ? 'Добавить в избранное' : 'Войти, чтобы добавить в избранное'}
           size="small"
         >
           {favorite ? <FavoriteRounded /> : <FavoriteBorderRounded />}

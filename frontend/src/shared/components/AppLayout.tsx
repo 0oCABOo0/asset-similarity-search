@@ -9,6 +9,9 @@ import {
   ListItemIcon, ListItemText, Toolbar, Typography, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { Button } from '@mui/material';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../features/auth/AuthContext';
 
 const drawerWidth = 248;
 const navigation = [
@@ -60,6 +63,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function AppLayout() {
   const theme = useTheme();
+  const { user, logout } = useAuth();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -89,9 +93,19 @@ export default function AppLayout() {
             <Box className="breadcrumb-separator" />
             <Typography variant="body2">Creative assets</Typography>
           </Box>
-          <Box className="topbar-right">
+          <Box className="topbar-right" sx={{ gap: 1 }}>
             <Box className="status-pill"><span /> Все системы работают</Box>
-            <Avatar sx={{ width: 32, height: 32, bgcolor: '#d7a6ff', color: '#241c30', fontSize: 12, fontWeight: 700 }}>A</Avatar>
+            {user ? (
+              <>
+                <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</Typography>
+                <Button size="small" color="inherit" onClick={() => void logout()}>Выйти</Button>
+              </>
+            ) : (
+              <>
+                <Button size="small" color="inherit" component={Link} to="/login">Войти</Button>
+                <Button size="small" variant="contained" component={Link} to="/register">Регистрация</Button>
+              </>
+            )}
           </Box>
         </Toolbar>
         <Box className="page-container">

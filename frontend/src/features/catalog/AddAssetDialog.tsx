@@ -9,7 +9,7 @@ import { CATEGORIES, STYLES } from '../../entities/asset/types';
 interface AddAssetDialogProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (asset: Omit<Asset, 'id' | 'updatedAt'>) => void;
+  onAdd: (asset: Omit<Asset, 'id' | 'updatedAt'>) => Promise<void>;
 }
 
 export default function AddAssetDialog({ open, onClose, onAdd }: AddAssetDialogProps) {
@@ -18,6 +18,7 @@ export default function AddAssetDialog({ open, onClose, onAdd }: AddAssetDialogP
   const [style, setStyle] = useState(STYLES[0]);
   const [imagePath, setImagePath] = useState('/assets/sword.svg');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const handleClose = () => {
     setTitle('');
@@ -28,21 +29,29 @@ export default function AddAssetDialog({ open, onClose, onAdd }: AddAssetDialogP
     onClose();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (title.trim().length < 2) {
       setError('Название должно содержать минимум два символа.');
       return;
     }
-    onAdd({
-      title: title.trim(),
-      category,
-      style,
-      description: 'Новый демонстрационный ассет, добавленный через интерфейс.',
-      imagePath,
-      tags: [category.toLowerCase(), style.toLowerCase()],
-      colors: ['#8d9a84', '#c5a276', '#37463d'],
-    });
-    handleClose();
+    setSaving(true);
+    setError('');
+    try {
+      await onAdd({
+        title: title.trim(),
+        category,
+        style,
+        description: 'Новый ассет, добавленный через интерфейс.',
+        imagePath,
+        tags: [category.toLowerCase(), style.toLowerCase()],
+        colors: ['#8d9a84', '#c5a276', '#37463d'],
+      });
+      handleClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось добавить ассет.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -71,8 +80,8 @@ export default function AddAssetDialog({ open, onClose, onAdd }: AddAssetDialogP
         </TextField>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button color="inherit" onClick={handleClose}>Отмена</Button>
-        <Button variant="contained" onClick={handleSubmit}>Добавить</Button>
+        <Button color="inherit" onClick={handleClose} disabled={saving}>Отмена</Button>
+        <Button variant="contained" onClick={() => void handleSubmit()} disabled={saving}>{saving ? 'Добавление…' : 'Добавить'}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -1,18 +1,39 @@
 # Backend
 
-Запускай команды из папки `backend`, а файл `.env` храни в корне всего проекта.
+FastAPI API for Asset Similarity Search. It uses PostgreSQL through SQLAlchemy.
+
+## Setup (PowerShell)
+
+Run from the repository root:
 
 ```powershell
+Copy-Item .env.example .env
+# Edit .env and set DATABASE_URL and AUTH_SECRET_KEY
+cd backend
 py -3.15 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-При старте создаются таблицы PostgreSQL. Демонстрационные записи можно добавить отдельной командой:
+The first launch creates missing database tables. Existing asset/category/tag tables are not dropped. Open `http://127.0.0.1:8000/docs` for the API docs.
+
+Seed the eight demonstration assets from another terminal:
 
 ```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
 python -m app.seed
 ```
 
-Документация: http://127.0.0.1:8000/docs
+## Authentication
+
+- `POST /api/auth/register` and `POST /api/auth/login` return an access JWT.
+- The refresh token is random, stored as a hash in PostgreSQL and sent as an HttpOnly cookie.
+- `POST /api/auth/refresh` rotates the refresh session and returns a new access JWT.
+- `POST /api/auth/logout` revokes the current refresh session.
+- Protected endpoints require `Authorization: Bearer <access-token>`.
+- Access tokens live for 15 minutes; refresh sessions live for 7 days by default.
+
+Passwords are hashed with Argon2. Never commit `.env` or share its contents.

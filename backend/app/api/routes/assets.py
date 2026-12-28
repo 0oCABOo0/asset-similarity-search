@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.deps import get_db
-from app.models import Asset, Category, Tag
+from app.api.deps import get_current_user, get_db
+from app.models import Asset, Category, Tag, User
 from app.schemas.asset import AssetCreate, AssetRead, AssetUpdate
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -57,7 +57,7 @@ def list_assets(
 
 
 @router.post("", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
-def create_asset(data: AssetCreate, db: Session = Depends(get_db)):
+def create_asset(data: AssetCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     category = None
     if data.category_id is not None:
         category = db.get(Category, data.category_id)
@@ -83,7 +83,7 @@ def get_asset(asset_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{asset_id}", response_model=AssetRead)
-def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db)):
+def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     asset = load_asset(db, asset_id)
     changes = data.model_dump(exclude_unset=True)
 
@@ -111,7 +111,7 @@ def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_asset(asset_id: int, db: Session = Depends(get_db)):
+def delete_asset(asset_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     asset = load_asset(db, asset_id)
     db.delete(asset)
     db.commit()

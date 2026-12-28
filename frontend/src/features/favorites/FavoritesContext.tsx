@@ -1,35 +1,58 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { apiRequest } from '../../shared/api/client';
+import { useAuth } from '../auth/AuthContext';
+
+interface FavoriteAsset {
+  id: number;
+}
 
 interface FavoritesContextValue {
   favoriteIds: string[];
   isFavorite: (id: string) => boolean;
-  toggleFavorite: (id: string) => void;
+  toggleFavorite: (id: string) => Promise<void>;
+  loading: boolean;
 }
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
-const STORAGE_KEY = 'asset-atelier-favorites';
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+  const { user, ready } = useAuth();
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const loadFavorites = useCallback(async () => {
+    setFavoriteIds([]);
+    if (!user) return;
+    setLoading(true);
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as string[];
+      const favorites = await apiRequest<FavoriteAsset[]>('/api/me/favorites');
+      setFavoriteIds(favorites.map((asset) => String(asset.id)));
     } catch {
-      return [];
+      setFavoriteIds([]);
+    } finally {
+      setLoading(false);
     }
-  });
+  }, [user]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(favoriteIds));
+    if (ready) void loadFavorites();
+  }, [ready, loadFavorites]);
+
+  const toggleFavorite = useCallback(async (id: string) => {
+    const isSaved = favoriteIds.includes(id);
+    if (isSaved) {
+      await apiRequest<void>(`/api/me/favorites/${id}`, { method: 'DELETE' });
+      setFavoriteIds((current) => current.filter((item) => item !== id));
+    } else {
+      await apiRequest<void>(`/api/me/favorites/${id}`, { method: 'POST' });
+      setFavoriteIds((current) => [...current, id]);
+    }
   }, [favoriteIds]);
 
   const value = useMemo(() => ({
-    favoriteIds,
-    isFavorite: (id: string) => favoriteIds.includes(id),
-    toggleFavorite: (id: string) => setFavoriteIds((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    ),
-  }), [favoriteIds]);
+    favoriteIds, isFavorite: (id: string) => favoriteIds.includes(id), toggleFavorite, loading,
+  }), [favoriteIds, toggleFavorite, loading]);
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
