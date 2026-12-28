@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AddRounded, ArrowRightAltRounded, AutoAwesomeRounded, SearchRounded } from '@mui/icons-material';
 import { Box, Button, Chip, Grid, InputAdornment, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Link } from 'react-router-dom';
 import PageTitle from '../shared/components/PageTitle';
 import AssetCard from '../entities/asset/AssetCard';
 import { useAssets } from '../entities/asset/AssetContext';
@@ -34,7 +35,7 @@ export default function CatalogPage() {
           <Chip icon={<AutoAwesomeRounded />} label="STYLE DISCOVERY" className="hero-chip" />
           <Typography variant="h2">Один стиль.<br /><span>Больше идей.</span></Typography>
           <Typography color="text.secondary">Загрузи изображение и найди ассеты, которые будут смотреться с ним как часть одного мира.</Typography>
-          <Button component="a" href="/search" variant="contained" endIcon={<ArrowRightAltRounded />}>Найти похожие</Button>
+          <Button component={Link} to="/search" variant="contained" endIcon={<ArrowRightAltRounded />}>Найти похожие</Button>
         </Box>
         <Box className="hero-art" aria-hidden="true">
           <img src="/assets/castle.svg" alt="" />
