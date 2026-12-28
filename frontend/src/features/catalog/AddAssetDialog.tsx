@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle,
+  Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle,
   MenuItem, TextField, Typography,
 } from '@mui/material';
 
@@ -10,15 +10,23 @@ interface CategoryOption {
   slug: string;
 }
 
+interface TagOption {
+  id: number;
+  name: string;
+  slug: string;
+}
+
 interface NewAssetInput {
   title: string;
   category: string;
   file: File;
+  tags: string[];
 }
 
 interface AddAssetDialogProps {
   open: boolean;
   categories: CategoryOption[];
+  tags: TagOption[];
   onClose: () => void;
   onAdd: (asset: NewAssetInput) => Promise<void>;
 }
@@ -26,9 +34,10 @@ interface AddAssetDialogProps {
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-export default function AddAssetDialog({ open, categories, onClose, onAdd }: AddAssetDialogProps) {
+export default function AddAssetDialog({ open, categories, tags: availableTags, onClose, onAdd }: AddAssetDialogProps) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [error, setError] = useState('');
@@ -55,6 +64,7 @@ export default function AddAssetDialog({ open, categories, onClose, onAdd }: Add
     setTitle('');
     setCategory(categories[0]?.name ?? '');
     setFile(null);
+    setTags([]);
     setError('');
     onClose();
   };
@@ -89,9 +99,10 @@ export default function AddAssetDialog({ open, categories, onClose, onAdd }: Add
     setSaving(true);
     setError('');
     try {
-      await onAdd({ title: title.trim(), category, file });
+      await onAdd({ title: title.trim(), category, file, tags });
       setTitle('');
       setFile(null);
+      setTags([]);
       setError('');
       onClose();
     } catch (err) {
@@ -116,6 +127,21 @@ export default function AddAssetDialog({ open, categories, onClose, onAdd }: Add
         <TextField select label="Категория" value={category} onChange={(event) => setCategory(event.target.value)}>
           {categories.map((item) => <MenuItem key={item.id} value={item.name}>{item.name}</MenuItem>)}
         </TextField>
+        <Autocomplete
+          multiple
+          freeSolo
+          options={availableTags.map((item) => item.name)}
+          value={tags}
+          onChange={(_, values) => setTags(values.map((value) => value.trim()).filter(Boolean))}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Теги"
+              placeholder="Выбери или введи тег"
+              helperText="Выбери существующие теги или введи свои. Нажми Enter после каждого (до 20 тегов)."
+            />
+          )}
+        />
         <Box sx={{ display: 'grid', gap: 1 }}>
           <Button component="label" variant="outlined" disabled={saving}>
             {file ? 'Выбрать другое изображение' : 'Выбрать изображение'}

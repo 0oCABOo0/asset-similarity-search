@@ -10,7 +10,7 @@ import AddAssetDialog from '../features/catalog/AddAssetDialog';
 import { useAuth } from '../features/auth/AuthContext';
 
 export default function CatalogPage() {
-  const { assets, categories, addAsset, loading, error } = useAssets();
+  const { assets, categories, tags, addAsset, loading, error } = useAssets();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -84,7 +84,7 @@ export default function CatalogPage() {
       ) : (
         <Paper className="empty-state" elevation={0}><SearchRounded /><Typography variant="h3">Ничего не найдено</Typography><Typography color="text.secondary">Попробуй изменить запрос или фильтры.</Typography></Paper>
       )}
-      {user && <AddAssetDialog open={dialogOpen} categories={categories} onClose={() => setDialogOpen(false)} onAdd={addAsset} />}
+      {user && <AddAssetDialog open={dialogOpen} categories={categories} tags={tags} onClose={() => setDialogOpen(false)} onAdd={addAsset} />}
     </Box>
   );
 }

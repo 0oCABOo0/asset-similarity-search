@@ -34,3 +34,36 @@ def upgrade_asset_columns(engine: Engine) -> None:
                 "ON assets (source_url) WHERE source_url IS NOT NULL"
             )
         )
+
+
+def upgrade_asset_ownership(engine: Engine, admin_email: str = "") -> None:
+    """Add asset ownership and the administrator flag without deleting data."""
+    inspector = inspect(engine)
+    if not inspector.has_table("assets") or not inspector.has_table("users"):
+        return
+
+    asset_columns = {column["name"] for column in inspector.get_columns("assets")}
+    user_columns = {column["name"] for column in inspector.get_columns("users")}
+
+    with engine.begin() as connection:
+        if "owner_id" not in asset_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE assets ADD COLUMN owner_id INTEGER "
+                    "REFERENCES users(id) ON DELETE SET NULL"
+                )
+            )
+        if "is_admin" not in user_columns:
+            connection.execute(
+                text("ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE")
+            )
+        connection.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_assets_owner_id ON assets (owner_id)")
+        )
+        connection.execute(
+            text(
+                "UPDATE users SET is_admin = "
+                "CASE WHEN :email <> '' AND lower(email) = :email THEN TRUE ELSE FALSE END"
+            ),
+            {"email": admin_email.lower()},
+        )

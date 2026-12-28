@@ -7,6 +7,7 @@ export interface ApiUser {
   id: number;
   email: string;
   created_at: string;
+  is_admin: boolean;
 }
 
 export interface AuthSession {

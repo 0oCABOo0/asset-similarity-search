@@ -1,5 +1,6 @@
 export interface Asset {
   id: string;
+  ownerId: number | null;
   title: string;
   category: string;
   style: string;

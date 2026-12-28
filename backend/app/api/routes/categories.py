@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_admin_user, get_db
 from app.models import Asset, Category, User
 from app.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
 
@@ -28,7 +28,7 @@ def list_categories(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
-def create_category(data: CategoryCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def create_category(data: CategoryCreate, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     name = data.name.strip()
     check_name(db, name)
     category = Category(name=name, slug=make_slug(name))
@@ -47,7 +47,7 @@ def get_category(category_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{category_id}", response_model=CategoryRead)
-def update_category(category_id: int, data: CategoryUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def update_category(category_id: int, data: CategoryUpdate, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     category = db.get(Category, category_id)
     if category is None:
         raise HTTPException(status_code=404, detail="Category not found")
@@ -61,7 +61,7 @@ def update_category(category_id: int, data: CategoryUpdate, db: Session = Depend
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_category(category_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def delete_category(category_id: int, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     category = db.get(Category, category_id)
     if category is None:
         raise HTTPException(status_code=404, detail="Category not found")

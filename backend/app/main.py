@@ -7,9 +7,9 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.routes import assets, auth, categories, favorites, search, tags
-from app.core.config import CORS_ORIGINS
+from app.core.config import ADMIN_EMAIL, CORS_ORIGINS
 from app.db.base import Base
-from app.db.migrations import upgrade_asset_columns
+from app.db.migrations import upgrade_asset_columns, upgrade_asset_ownership
 from app.db.session import engine
 from app import models  # noqa: F401 - registers models with SQLAlchemy metadata
 
@@ -19,6 +19,7 @@ from app import models  # noqa: F401 - registers models with SQLAlchemy metadata
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     upgrade_asset_columns(engine)
+    upgrade_asset_ownership(engine, ADMIN_EMAIL)
     yield
 
 

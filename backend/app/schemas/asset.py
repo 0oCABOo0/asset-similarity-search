@@ -26,6 +26,7 @@ class AssetCreate(BaseModel):
     style: str = Field(default="Not classified", min_length=2, max_length=80)
     category_id: int | None = None
     tag_ids: list[int] = Field(default_factory=list)
+    tag_names: list[str] = Field(default_factory=list, max_length=20)
 
 
 class AssetUpdate(BaseModel):
@@ -35,6 +36,7 @@ class AssetUpdate(BaseModel):
     style: str | None = Field(default=None, min_length=2, max_length=80)
     category_id: int | None = None
     tag_ids: list[int] | None = None
+    tag_names: list[str] | None = Field(default=None, max_length=20)
 
 
 class AssetRead(BaseModel):
@@ -46,6 +48,7 @@ class AssetRead(BaseModel):
     image_path: str
     style: str
     category_id: int | None
+    owner_id: int | None = None
     category: CategoryShort | None
     tags: list[TagShort]
     source_url: str | None = None

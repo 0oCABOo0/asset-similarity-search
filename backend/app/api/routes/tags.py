@@ -1,18 +1,13 @@
-import re
-
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_admin_user, get_current_user, get_db
 from app.models import Tag, User
 from app.schemas.tag import TagCreate, TagRead, TagUpdate
+from app.services.tagging import make_tag_slug
 
 router = APIRouter(prefix="/tags", tags=["Tags"])
-
-
-def make_slug(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
 def check_name(db: Session, name: str, current_id: int | None = None) -> None:
@@ -30,7 +25,7 @@ def list_tags(db: Session = Depends(get_db)):
 def create_tag(data: TagCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     name = data.name.strip()
     check_name(db, name)
-    tag = Tag(name=name, slug=make_slug(name))
+    tag = Tag(name=name, slug=make_tag_slug(name))
     db.add(tag)
     db.commit()
     db.refresh(tag)
@@ -46,21 +41,21 @@ def get_tag(tag_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{tag_id}", response_model=TagRead)
-def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     tag = db.get(Tag, tag_id)
     if tag is None:
         raise HTTPException(status_code=404, detail="Tag not found")
     name = data.name.strip()
     check_name(db, name, tag_id)
     tag.name = name
-    tag.slug = make_slug(name)
+    tag.slug = make_tag_slug(name)
     db.commit()
     db.refresh(tag)
     return tag
 
 
 @router.delete("/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_tag(tag_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def delete_tag(tag_id: int, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     tag = db.get(Tag, tag_id)
     if tag is None:
         raise HTTPException(status_code=404, detail="Tag not found")

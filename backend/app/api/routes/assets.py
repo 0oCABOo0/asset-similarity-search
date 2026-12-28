@@ -11,6 +11,7 @@ from app.api.deps import get_current_user, get_db
 from app.models import Asset, Category, Tag, User
 from app.schemas.asset import AssetCreate, AssetRead, AssetUpdate
 from app.services.palette import extract_dominant_colors
+from app.services.tagging import get_or_create_tags
 from app.services.visual_search import encode_image
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -77,7 +78,8 @@ def create_asset(data: AssetCreate, db: Session = Depends(get_db), user: User = 
         image_path=data.image_path.strip(),
         style=data.style.strip(),
         category=category,
-        tags=find_tags(db, data.tag_ids),
+        tags=(get_or_create_tags(db, data.tag_names) if data.tag_names else find_tags(db, data.tag_ids)),
+        owner_id=user.id,
     )
     db.add(asset)
     db.commit()
@@ -89,6 +91,7 @@ def upload_asset(
     title: str = Form(..., min_length=2, max_length=120),
     file: UploadFile = File(...),
     category_id: int | None = Form(default=None),
+    tag_names: list[str] = Form(default=[]),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -142,6 +145,8 @@ def upload_asset(
         image_path=f"/static/user-assets/{filename}",
         style=style_labels[0][:80],
         category=category,
+        tags=get_or_create_tags(db, tag_names),
+        owner_id=user.id,
         source_name="Пользовательская загрузка",
         embedding={"clip": embedding["clip"], "style": embedding["style"]},
         colors=colors,
@@ -161,9 +166,19 @@ def get_asset(asset_id: int, db: Session = Depends(get_db)):
     return load_asset(db, asset_id)
 
 
+def ensure_asset_manage_access(asset: Asset, user: User) -> None:
+    if user.is_admin or asset.owner_id == user.id:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Изменять и удалять можно только собственные ассеты. Общие ассеты доступны для управления администраторам.",
+    )
+
+
 @router.put("/{asset_id}", response_model=AssetRead)
 def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     asset = load_asset(db, asset_id)
+    ensure_asset_manage_access(asset, user)
     changes = data.model_dump(exclude_unset=True)
 
     if "category_id" in changes:
@@ -175,6 +190,10 @@ def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db)
             if category is None:
                 raise HTTPException(status_code=404, detail="Category not found")
             asset.category = category
+
+    if "tag_names" in changes:
+        tag_names = changes.pop("tag_names")
+        asset.tags = get_or_create_tags(db, tag_names or [])
 
     if "tag_ids" in changes:
         tag_ids = changes.pop("tag_ids")
@@ -192,6 +211,7 @@ def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db)
 @router.delete("/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_asset(asset_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     asset = load_asset(db, asset_id)
+    ensure_asset_manage_access(asset, user)
     db.delete(asset)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

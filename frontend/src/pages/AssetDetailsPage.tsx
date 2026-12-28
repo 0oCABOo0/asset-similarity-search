@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowBackRounded, DeleteOutlineRounded, EditOutlined, FavoriteRounded, FavoriteBorderRounded, ShareOutlined, AutoAwesomeRounded, OpenInNewRounded } from '@mui/icons-material';
 import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Alert, Autocomplete, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   Grid, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -14,7 +14,7 @@ import { STYLES } from '../entities/asset/types';
 export default function AssetDetailsPage() {
   const { assetId } = useParams();
   const navigate = useNavigate();
-  const { assets, categories, updateAsset, deleteAsset, loading } = useAssets();
+  const { assets, categories, tags, updateAsset, deleteAsset, loading } = useAssets();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { user } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
@@ -22,6 +22,7 @@ export default function AssetDetailsPage() {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [style, setStyle] = useState('');
+  const [tagNames, setTagNames] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -31,12 +32,14 @@ export default function AssetDetailsPage() {
   if (loading && !asset) return <Box sx={{ py: 8, display: 'grid', placeItems: 'center' }}>Загружаем ассет…</Box>;
   if (!asset) return <Paper className="empty-state" elevation={0}><Typography variant="h3">Ассет не найден</Typography><Button component={Link} to="/">Вернуться в каталог</Button></Paper>;
   const favorite = isFavorite(asset.id);
+  const canManage = Boolean(user && (user.is_admin || asset.ownerId === user.id));
 
   const openEdit = () => {
     setTitle(asset.title);
     setDescription(asset.description);
     setCategory(asset.category);
     setStyle(asset.style);
+    setTagNames(asset.tags);
     setError('');
     setEditOpen(true);
   };
@@ -49,7 +52,7 @@ export default function AssetDetailsPage() {
     setSaving(true);
     setError('');
     try {
-      await updateAsset(asset.id, { title: title.trim(), description, category, style });
+      await updateAsset(asset.id, { title: title.trim(), description, category, style, tags: tagNames });
       setEditOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось сохранить изменения.');
@@ -86,10 +89,12 @@ export default function AssetDetailsPage() {
             <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={() => navigate(`/search?asset_id=${asset.id}`)}>Найти похожие</Button>
             <Button variant="outlined" startIcon={<ShareOutlined />} onClick={() => navigator.clipboard?.writeText(window.location.href)}>Копировать ссылку</Button>
           </Stack>
-          {user && <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+          {canManage && <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
             <Button size="small" startIcon={<EditOutlined />} onClick={openEdit}>Редактировать</Button>
             <Button size="small" color="error" startIcon={<DeleteOutlineRounded />} onClick={() => void removeAsset()}>Удалить</Button>
           </Stack>}
+          {user && !canManage && <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>{asset.ownerId === null ? 'Это общий ассет каталога. Изменять и удалять его может только администратор.' : 'Этот ассет добавил другой пользователь. Изменять его может только владелец или администратор.'}</Typography>}
+          {canManage && <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>{user?.is_admin && asset.ownerId !== user.id ? 'Вы управляете этим ассетом как администратор.' : 'Вы владелец этого ассета.'}</Typography>}
           <DividerLine />
           <Typography className="detail-label">Теги</Typography>
           <Stack direction="row" flexWrap="wrap" gap={1}>{asset.tags.map((tag) => <Chip key={tag} label={tag} variant="outlined" className="tag-chip" />)}</Stack>
@@ -134,6 +139,21 @@ export default function AssetDetailsPage() {
           <TextField select label="Стиль" value={style} onChange={(event) => setStyle(event.target.value)}>
             {STYLES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
           </TextField>
+          <Autocomplete
+            multiple
+            freeSolo
+            options={tags.map((item) => item.name)}
+            value={tagNames}
+            onChange={(_, values) => setTagNames(values.map((value) => value.trim()).filter(Boolean))}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Теги"
+                placeholder="Добавить или выбрать теги"
+                helperText="Нажимай Enter после ввода каждого нового тега."
+              />
+            )}
+          />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={() => setEditOpen(false)}>Отмена</Button>

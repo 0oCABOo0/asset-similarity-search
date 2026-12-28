@@ -18,6 +18,7 @@ interface ApiTag {
 
 export interface ApiAsset {
   id: number;
+  owner_id: number | null;
   title: string;
   description: string | null;
   image_path: string;
@@ -53,11 +54,13 @@ interface NewAssetInput {
   title: string;
   category: string;
   file: File;
+  tags: string[];
 }
 
 interface AssetContextValue {
   assets: Asset[];
   categories: ApiCategory[];
+  tags: ApiTag[];
   loading: boolean;
   error: string;
   refreshAssets: () => Promise<void>;
@@ -71,6 +74,7 @@ const AssetContext = createContext<AssetContextValue | null>(null);
 export function mapApiAsset(item: ApiAsset, matchScore?: number): Asset {
   return {
     id: String(item.id),
+    ownerId: item.owner_id ?? null,
     title: item.title,
     category: item.category?.name ?? 'Без категории',
     style: item.style,
@@ -105,6 +109,7 @@ export function AssetProvider({ children }: { children: ReactNode }) {
   const { ready } = useAuth();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
+  const [tags, setTags] = useState<ApiTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -112,12 +117,14 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     setError('');
     try {
-      const [assetData, categoryData] = await Promise.all([
+      const [assetData, categoryData, tagData] = await Promise.all([
         apiRequest<ApiAsset[]>('/api/assets?limit=1500'),
         apiRequest<ApiCategory[]>('/api/categories'),
+        apiRequest<ApiTag[]>('/api/tags'),
       ]);
       setAssets(assetData.map((item) => mapApiAsset(item)));
       setCategories(categoryData);
+      setTags(tagData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить каталог.');
     } finally {
@@ -135,6 +142,7 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     form.append('title', asset.title);
     form.append('file', asset.file);
     if (category) form.append('category_id', String(category.id));
+    asset.tags.forEach((tag) => form.append('tag_names', tag));
 
     await apiRequest<ApiAsset>('/api/assets/upload', {
       method: 'POST',
@@ -149,6 +157,7 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     if (asset.description !== undefined) payload.description = asset.description;
     if (asset.style !== undefined) payload.style = asset.style;
     if (asset.imagePath !== undefined) payload.image_path = backendImagePath(asset.imagePath);
+    if (asset.tags !== undefined) payload.tag_names = asset.tags;
     if (asset.category !== undefined) {
       payload.category_id = categories.find((item) => item.name === asset.category)?.id ?? null;
     }
@@ -165,8 +174,8 @@ export function AssetProvider({ children }: { children: ReactNode }) {
   }, [refreshAssets]);
 
   const value = useMemo(() => ({
-    assets, categories, loading, error, refreshAssets, addAsset, updateAsset, deleteAsset,
-  }), [assets, categories, loading, error, refreshAssets, addAsset, updateAsset, deleteAsset]);
+    assets, categories, tags, loading, error, refreshAssets, addAsset, updateAsset, deleteAsset,
+  }), [assets, categories, tags, loading, error, refreshAssets, addAsset, updateAsset, deleteAsset]);
 
   return <AssetContext.Provider value={value}>{children}</AssetContext.Provider>;
 }

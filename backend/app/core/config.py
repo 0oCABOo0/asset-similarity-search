@@ -25,3 +25,4 @@ AUTH_SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "change-this-development-secret-k
 ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))
 REFRESH_TOKEN_DAYS = int(os.getenv("REFRESH_TOKEN_DAYS", "7"))
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()

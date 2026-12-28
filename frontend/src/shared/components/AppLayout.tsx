@@ -97,7 +97,7 @@ export default function AppLayout() {
             <Box className="status-pill"><span /> Все системы работают</Box>
             {user ? (
               <>
-                <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</Typography>
+                <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}{user.is_admin ? ' · администратор' : ''}</Typography>
                 <Button size="small" color="inherit" onClick={() => void logout()}>Выйти</Button>
               </>
             ) : (
