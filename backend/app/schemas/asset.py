@@ -29,10 +29,10 @@ class AssetCreate(BaseModel):
 
 
 class AssetUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=2, max_length=120)
+    title: str = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
-    image_path: str | None = Field(default=None, min_length=1, max_length=500)
-    style: str | None = Field(default=None, min_length=2, max_length=80)
+    image_path: str = Field(default=None, min_length=1, max_length=500)
+    style: str = Field(default=None, min_length=2, max_length=80)
     category_id: int | None = None
     tag_ids: list[int] | None = None
 
