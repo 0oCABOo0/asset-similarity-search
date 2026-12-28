@@ -104,7 +104,6 @@ export function AssetProvider({ children }: { children: ReactNode }) {
   const { ready } = useAuth();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
-  const [tags, setTags] = useState<ApiTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -112,14 +111,12 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     setError('');
     try {
-      const [assetData, categoryData, tagData] = await Promise.all([
+      const [assetData, categoryData] = await Promise.all([
         apiRequest<ApiAsset[]>('/api/assets?limit=1500'),
         apiRequest<ApiCategory[]>('/api/categories'),
-        apiRequest<ApiTag[]>('/api/tags'),
       ]);
       setAssets(assetData.map((item) => mapApiAsset(item)));
       setCategories(categoryData);
-      setTags(tagData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить каталог.');
     } finally {
