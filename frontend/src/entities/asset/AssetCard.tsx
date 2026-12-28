@@ -36,7 +36,11 @@ export default function AssetCard({ asset }: { asset: Asset }) {
           <Typography className="asset-card-title">{asset.title}</Typography>
           <Box className="asset-card-footer">
             <Chip label={asset.style} size="small" className="style-chip" />
-            <Typography className="asset-tag-count">{asset.tags.length} тегов</Typography>
+            {asset.matchScore !== undefined ? (
+              <Typography className="asset-tag-count">{asset.matchScore}% сходство</Typography>
+            ) : (
+              <Typography className="asset-tag-count">{asset.tags.length} тегов</Typography>
+            )}
           </Box>
         </CardContent>
       </CardActionArea>

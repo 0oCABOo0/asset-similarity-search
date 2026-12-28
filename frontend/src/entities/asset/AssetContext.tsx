@@ -16,7 +16,7 @@ interface ApiTag {
   slug: string;
 }
 
-interface ApiAsset {
+export interface ApiAsset {
   id: number;
   title: string;
   description: string | null;
@@ -25,7 +25,33 @@ interface ApiAsset {
   category_id: number | null;
   category: ApiCategory | null;
   tags: ApiTag[];
+  source_url?: string | null;
+  source_name?: string | null;
+  author?: string | null;
+  author_url?: string | null;
+  license?: string | null;
+  original_file_url?: string | null;
   created_at: string;
+}
+
+export interface ApiSimilarityResult {
+  asset: ApiAsset;
+  similarity: number;
+  semantic_similarity: number;
+  style_similarity: number;
+}
+
+export interface ApiSimilarityResponse {
+  model: string;
+  indexed_assets: number;
+  query_asset?: ApiAsset;
+  results: ApiSimilarityResult[];
+}
+
+interface NewAssetInput {
+  title: string;
+  category: string;
+  file: File;
 }
 
 interface AssetContextValue {
@@ -34,14 +60,14 @@ interface AssetContextValue {
   loading: boolean;
   error: string;
   refreshAssets: () => Promise<void>;
-  addAsset: (asset: Omit<Asset, 'id' | 'updatedAt'>) => Promise<void>;
+  addAsset: (asset: NewAssetInput) => Promise<void>;
   updateAsset: (id: string, asset: Partial<Omit<Asset, 'id' | 'updatedAt'>>) => Promise<void>;
   deleteAsset: (id: string) => Promise<void>;
 }
 
 const AssetContext = createContext<AssetContextValue | null>(null);
 
-function mapAsset(item: ApiAsset): Asset {
+export function mapApiAsset(item: ApiAsset, matchScore?: number): Asset {
   return {
     id: String(item.id),
     title: item.title,
@@ -52,6 +78,13 @@ function mapAsset(item: ApiAsset): Asset {
     tags: item.tags.map((tag) => tag.name),
     colors: ['#8d9a84', '#c5a276', '#37463d'],
     updatedAt: new Date(item.created_at).toLocaleDateString('ru-RU'),
+    matchScore,
+    sourceUrl: item.source_url ?? null,
+    sourceName: item.source_name ?? null,
+    author: item.author ?? null,
+    authorUrl: item.author_url ?? null,
+    license: item.license ?? null,
+    originalFileUrl: item.original_file_url ?? null,
   };
 }
 
@@ -80,11 +113,11 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     setError('');
     try {
       const [assetData, categoryData, tagData] = await Promise.all([
-        apiRequest<ApiAsset[]>('/api/assets'),
+        apiRequest<ApiAsset[]>('/api/assets?limit=1500'),
         apiRequest<ApiCategory[]>('/api/categories'),
         apiRequest<ApiTag[]>('/api/tags'),
       ]);
-      setAssets(assetData.map(mapAsset));
+      setAssets(assetData.map((item) => mapApiAsset(item)));
       setCategories(categoryData);
       setTags(tagData);
     } catch (err) {
@@ -98,23 +131,19 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     if (ready) void refreshAssets();
   }, [ready, refreshAssets]);
 
-  const addAsset = useCallback(async (asset: Omit<Asset, 'id' | 'updatedAt'>) => {
+  const addAsset = useCallback(async (asset: NewAssetInput) => {
     const category = categories.find((item) => item.name === asset.category);
-    const wantedSlugs = asset.tags.map((tag) => tag.toLowerCase().replace(/\s+/g, '-'));
-    const tagIds = tags.filter((tag) => wantedSlugs.includes(tag.slug)).map((tag) => tag.id);
-    await apiRequest<ApiAsset>('/api/assets', {
+    const form = new FormData();
+    form.append('title', asset.title);
+    form.append('file', asset.file);
+    if (category) form.append('category_id', String(category.id));
+
+    await apiRequest<ApiAsset>('/api/assets/upload', {
       method: 'POST',
-      body: JSON.stringify({
-        title: asset.title,
-        description: asset.description,
-        image_path: backendImagePath(asset.imagePath),
-        style: asset.style,
-        category_id: category?.id ?? null,
-        tag_ids: tagIds,
-      }),
+      body: form,
     });
     await refreshAssets();
-  }, [categories, tags, refreshAssets]);
+  }, [categories, refreshAssets]);
 
   const updateAsset = useCallback(async (id: string, asset: Partial<Omit<Asset, 'id' | 'updatedAt'>>) => {
     const payload: Record<string, unknown> = {};

@@ -28,3 +28,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Downloaded catalog previews and local model/data caches
+backend/app/static/community-assets/*
+!backend/app/static/community-assets/.gitkeep
+backend/app/static/user-assets/*
+!backend/app/static/user-assets/.gitkeep
+backend/data/

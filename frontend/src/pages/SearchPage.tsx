@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AutoAwesomeRounded, CheckCircleRounded, CloudUploadOutlined, ImageOutlined,
-  SearchRounded, TuneRounded, CloseRounded,
+  SearchRounded, TuneRounded, CloseRounded, PsychologyAltRounded,
 } from '@mui/icons-material';
 import {
   Alert, Box, Button, Chip, CircularProgress, Grid, IconButton, MenuItem,
@@ -9,21 +10,29 @@ import {
 } from '@mui/material';
 import PageTitle from '../shared/components/PageTitle';
 import AssetCard from '../entities/asset/AssetCard';
-import { useAssets } from '../entities/asset/AssetContext';
-import { CATEGORIES, STYLES } from '../entities/asset/types';
+import { apiRequest } from '../shared/api/client';
+import { mapApiAsset, useAssets } from '../entities/asset/AssetContext';
+import type { ApiSimilarityResponse } from '../entities/asset/AssetContext';
+import type { Asset } from '../entities/asset/types';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export default function SearchPage() {
-  const { assets } = useAssets();
+  const { assets, categories } = useAssets();
+  const [searchParams] = useSearchParams();
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
-  const [category, setCategory] = useState('All');
+  const [categoryId, setCategoryId] = useState('All');
   const [style, setStyle] = useState('All');
   const [error, setError] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [results, setResults] = useState<Asset[]>([]);
+  const [modelName, setModelName] = useState('');
+  const [indexedCount, setIndexedCount] = useState(0);
+  const [queryAssetTitle, setQueryAssetTitle] = useState('');
+
+  const styles = useMemo(() => Array.from(new Set(assets.map((asset) => asset.style).filter(Boolean))).sort(), [assets]);
 
   useEffect(() => {
     if (!file) {
@@ -35,28 +44,35 @@ export default function SearchPage() {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const results = useMemo(() => {
-    const fileWords = (file?.name ?? '').toLowerCase().replace(/\.[^.]+$/, '').split(/[^a-zа-я0-9]+/i).filter((word) => word.length > 2);
-    return assets
-      .filter((asset) => (category === 'All' || asset.category === category))
-      .filter((asset) => (style === 'All' || asset.style === style))
-      .map((asset) => {
-        const tagMatches = asset.tags.filter((tag) => fileWords.some((word) => tag.toLowerCase().includes(word) || word.includes(tag.toLowerCase()))).length;
-        const titleMatches = fileWords.some((word) => asset.title.toLowerCase().includes(word));
-        const score = (style === 'All' ? 0 : 2) + (category === 'All' ? 0 : 2) + tagMatches * 2 + (titleMatches ? 1 : 0);
-        return { asset, score };
+  useEffect(() => {
+    const assetId = searchParams.get('asset_id');
+    if (!assetId) return;
+    let cancelled = false;
+    setIsSearching(true);
+    setError('');
+    setResults([]);
+    setQueryAssetTitle(assets.find((asset) => asset.id === assetId)?.title ?? `Ассет #${assetId}`);
+    apiRequest<ApiSimilarityResponse>(`/api/search/similar/${assetId}`)
+      .then((response) => {
+        if (cancelled) return;
+        setResults(response.results.map((item) => mapApiAsset(item.asset, item.similarity)));
+        setModelName(response.model);
+        setIndexedCount(response.indexed_assets);
       })
-      .sort((a, b) => b.score - a.score || a.asset.title.localeCompare(b.asset.title))
-      .slice(0, 4)
-      .map(({ asset }) => asset);
-  }, [assets, category, style, file]);
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Не удалось найти похожие ассеты.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsSearching(false);
+      });
+    return () => { cancelled = true; };
+  }, [searchParams, assets]);
 
   const selectFile = (selected: File | undefined) => {
     if (!selected) return;
-    setHasSearched(false);
     if (!ACCEPTED_TYPES.includes(selected.type)) {
       setFile(null);
-      setError('Поддерживаются только PNG, JPG и WEBP.');
+      setError('Поддерживаются PNG, JPG, WEBP и GIF.');
       return;
     }
     if (selected.size > MAX_FILE_SIZE) {
@@ -66,6 +82,8 @@ export default function SearchPage() {
     }
     setError('');
     setFile(selected);
+    setResults([]);
+    setQueryAssetTitle('');
   };
 
   const handleSearch = async () => {
@@ -75,21 +93,37 @@ export default function SearchPage() {
     }
     setError('');
     setIsSearching(true);
-    setHasSearched(false);
-    // Demo mode: wait briefly and show prepared examples, not an ML similarity score.
-    await new Promise((resolve) => window.setTimeout(resolve, 650));
-    setIsSearching(false);
-    setHasSearched(true);
+    setResults([]);
+    const form = new FormData();
+    form.append('file', file);
+    form.append('limit', '24');
+    if (categoryId !== 'All') form.append('category_id', categoryId);
+    if (style !== 'All') form.append('style', style);
+
+    try {
+      const response = await apiRequest<ApiSimilarityResponse>('/api/search/similar', {
+        method: 'POST',
+        body: form,
+      });
+      setResults(response.results.map((item) => mapApiAsset(item.asset, item.similarity)));
+      setModelName(response.model);
+      setIndexedCount(response.indexed_assets);
+      setQueryAssetTitle('Загруженное изображение');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось выполнить визуальный поиск.');
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   return (
     <Box>
-      <PageTitle eyebrow="STYLE MATCHING" title="Поиск похожих" description="Загрузи референс, чтобы подобрать ассеты с похожей визуальной эстетикой." />
+      <PageTitle eyebrow="CLIP VISUAL SEARCH" title="Поиск похожих" description="Загрузи любой референс — CLIP сравнит его визуальное представление с проиндексированными ассетами каталога." />
       <Paper className="search-workspace" elevation={0}>
         <Box className="search-upload-panel">
-          <Chip icon={<AutoAwesomeRounded />} label="IMAGE DISCOVERY" className="hero-chip" />
+          <Chip icon={<PsychologyAltRounded />} label="AI-POWERED IMAGE RETRIEVAL" className="hero-chip" />
           <Typography variant="h2">Найди свой<br /><span>визуальный язык.</span></Typography>
-          <Typography color="text.secondary">Добавь изображение — поиск покажет подборку демонстрационных ассетов из коллекции.</Typography>
+          <Typography color="text.secondary">Модель анализирует изображение, а поиск учитывает визуальное содержание, цветовую палитру и структуру.</Typography>
           <label
             className={`upload-zone ${file ? 'has-file' : ''}`}
             onDragOver={(event) => event.preventDefault()}
@@ -99,7 +133,7 @@ export default function SearchPage() {
               <>
                 <img src={previewUrl} alt="Предпросмотр загруженного изображения" className="upload-preview" />
                 <Typography fontWeight={600}>{file?.name}</Typography>
-                <IconButton className="remove-upload" onClick={(event) => { event.preventDefault(); setFile(null); setHasSearched(false); }} aria-label="Убрать изображение"><CloseRounded /></IconButton>
+                <IconButton className="remove-upload" onClick={(event) => { event.preventDefault(); setFile(null); setResults([]); }} aria-label="Убрать изображение"><CloseRounded /></IconButton>
               </>
             ) : (
               <>
@@ -109,46 +143,55 @@ export default function SearchPage() {
               </>
             )}
             <Button variant="outlined" component="span">{file ? 'Выбрать другой файл' : 'Выбрать изображение'}</Button>
-            <input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => selectFile(event.target.files?.[0])} />
-            <Typography className="upload-caption">PNG, JPG или WEBP · до 10 МБ</Typography>
+            <input hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => selectFile(event.target.files?.[0])} />
+            <Typography className="upload-caption">PNG, JPG, WEBP или GIF · до 10 МБ</Typography>
           </label>
           {error && <Alert severity="error" sx={{ mt: 2, fontSize: 12 }}>{error}</Alert>}
-          {file && !error && <Alert icon={<CheckCircleRounded />} severity="success" sx={{ mt: 2, fontSize: 12 }}>Изображение готово к поиску.</Alert>}
+          {file && !error && <Alert icon={<CheckCircleRounded />} severity="success" sx={{ mt: 2, fontSize: 12 }}>Изображение готово к анализу.</Alert>}
         </Box>
         <Box className="search-options-panel">
           <Typography className="eyebrow">SEARCH SETTINGS</Typography>
           <Typography variant="h3" className="options-title">Настройки поиска</Typography>
           <Typography className="field-label">Категория ассета</Typography>
-          <Select fullWidth size="small" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <Select fullWidth size="small" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <MenuItem value="All">Все категории</MenuItem>
-            {CATEGORIES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+            {categories.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
           </Select>
-          <Typography className="field-label">Художественный стиль</Typography>
+          <Typography className="field-label">Предполагаемый стиль</Typography>
           <Select fullWidth size="small" value={style} onChange={(event) => setStyle(event.target.value)}>
             <MenuItem value="All">Любой стиль</MenuItem>
-            {STYLES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+            {styles.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
           </Select>
           <Box className="match-mode-card">
-            <TuneRounded />
+            <PsychologyAltRounded />
             <Box>
-              <Typography fontWeight={600}>Стилевое сходство</Typography>
-              <Typography variant="body2" color="text.secondary">Демо-ранжирование учитывает выбранные категорию, стиль и совпадения слов с названием файла и тегами.</Typography>
+              <Typography fontWeight={600}>Нейросетевой поиск CLIP</Typography>
+              <Typography variant="body2" color="text.secondary">Сравнение эмбеддингов изображений. Итоговая оценка объединяет семантическое сходство и визуальную палитру.</Typography>
             </Box>
           </Box>
-          <Button fullWidth variant="contained" onClick={handleSearch} disabled={isSearching} startIcon={isSearching ? <CircularProgress size={16} color="inherit" /> : <SearchRounded />}>
-            {isSearching ? 'Подбираем ассеты…' : 'Запустить поиск'}
+          <Button fullWidth variant="contained" onClick={() => void handleSearch()} disabled={isSearching || !file} startIcon={isSearching ? <CircularProgress size={16} color="inherit" /> : <SearchRounded />}>
+            {isSearching ? 'Анализируем изображение…' : 'Найти похожие'}
           </Button>
-          <Typography variant="caption" color="text.secondary">Это демонстрационное ранжирование по метаданным каталога, а не анализ пикселей или работа нейросети.</Typography>
+          <Typography variant="caption" color="text.secondary">Модель: OpenCLIP ViT-B/32. Первый запуск загружает веса модели из Hugging Face.</Typography>
         </Box>
       </Paper>
-      {hasSearched && (
+      {isSearching && <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1.5, py: 4, alignItems: 'center' }}><CircularProgress size={20} /><Typography color="text.secondary">Сравниваем визуальные признаки изображений…</Typography></Box>}
+      {!isSearching && results.length > 0 && (
         <Box className="search-results-section">
           <Box className="section-heading-row">
-            <Box><Typography className="eyebrow">DEMO MATCHES</Typography><Typography variant="h2" className="section-heading">Подходящие ассеты</Typography></Box>
+            <Box>
+              <Typography className="eyebrow">NEURAL MATCHES</Typography>
+              <Typography variant="h2" className="section-heading">Подходящие ассеты</Typography>
+              <Typography variant="body2" color="text.secondary">Запрос: {queryAssetTitle}. Проиндексировано ассетов: {indexedCount}.</Typography>
+            </Box>
             <Chip icon={<ImageOutlined />} label={`${results.length} результатов`} className="hero-chip" />
           </Box>
-          {results.length ? <Grid container spacing={2.2}>{results.map((asset) => <Grid key={asset.id} size={{ xs: 12, sm: 6, lg: 3 }}><AssetCard asset={asset} /></Grid>)}</Grid> : <Paper className="empty-state" elevation={0}><SearchRounded /><Typography variant="h3">Подходящих ассетов нет</Typography><Typography color="text.secondary">Измени фильтры и попробуй ещё раз.</Typography></Paper>}
+          <Alert severity="info" sx={{ mb: 2 }}>Модель: {modelName}. Оценка — мера близости в пространстве признаков, а не вероятность совпадения.</Alert>
+          <Grid container spacing={2.2}>{results.map((asset) => <Grid key={asset.id} size={{ xs: 12, sm: 6, lg: 3 }}><AssetCard asset={asset} /></Grid>)}</Grid>
         </Box>
+      )}
+      {!isSearching && queryAssetTitle && results.length === 0 && !error && (
+        <Paper className="empty-state" elevation={0}><SearchRounded /><Typography variant="h3">Похожих ассетов не найдено</Typography><Typography color="text.secondary">Попробуй снять фильтры или импортировать больше изображений.</Typography></Paper>
       )}
     </Box>
   );

@@ -23,16 +23,16 @@ class AssetCreate(BaseModel):
     title: str = Field(min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
     image_path: str = Field(default="/static/assets/sword.svg", min_length=1, max_length=500)
-    style: str = Field(default="Hand-painted", min_length=2, max_length=80)
+    style: str = Field(default="Not classified", min_length=2, max_length=80)
     category_id: int | None = None
     tag_ids: list[int] = Field(default_factory=list)
 
 
 class AssetUpdate(BaseModel):
-    title: str = Field(default=None, min_length=2, max_length=120)
+    title: str | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
-    image_path: str = Field(default=None, min_length=1, max_length=500)
-    style: str = Field(default=None, min_length=2, max_length=80)
+    image_path: str | None = Field(default=None, min_length=1, max_length=500)
+    style: str | None = Field(default=None, min_length=2, max_length=80)
     category_id: int | None = None
     tag_ids: list[int] | None = None
 
@@ -48,4 +48,10 @@ class AssetRead(BaseModel):
     category_id: int | None
     category: CategoryShort | None
     tags: list[TagShort]
+    source_url: str | None = None
+    source_name: str | None = None
+    author: str | None = None
+    author_url: str | None = None
+    license: str | None = None
+    original_file_url: str | None = None
     created_at: datetime

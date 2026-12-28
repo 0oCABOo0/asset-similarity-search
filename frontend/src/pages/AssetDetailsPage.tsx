@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowBackRounded, DeleteOutlineRounded, EditOutlined, FavoriteRounded, FavoriteBorderRounded, ShareOutlined } from '@mui/icons-material';
+import { ArrowBackRounded, DeleteOutlineRounded, EditOutlined, FavoriteRounded, FavoriteBorderRounded, ShareOutlined, AutoAwesomeRounded, OpenInNewRounded } from '@mui/icons-material';
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   Grid, MenuItem, Paper, Stack, TextField, Typography,
@@ -83,6 +83,7 @@ export default function AssetDetailsPage() {
           <Typography color="text.secondary" className="details-description">{asset.description}</Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" className="details-actions">
             <Button variant="contained" startIcon={favorite ? <FavoriteRounded /> : <FavoriteBorderRounded />} onClick={() => user ? void toggleFavorite(asset.id) : navigate('/login')}>{favorite ? 'В избранном' : 'В избранное'}</Button>
+            <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={() => navigate(`/search?asset_id=${asset.id}`)}>Найти похожие</Button>
             <Button variant="outlined" startIcon={<ShareOutlined />} onClick={() => navigator.clipboard?.writeText(window.location.href)}>Копировать ссылку</Button>
           </Stack>
           {user && <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
@@ -95,6 +96,16 @@ export default function AssetDetailsPage() {
           <DividerLine />
           <Typography className="detail-label">Цветовая палитра</Typography>
           <Stack direction="row" spacing={1}>{asset.colors.map((color) => <Box key={color} className="palette-swatch" sx={{ bgcolor: color }} title={color} />)}</Stack>
+          {asset.sourceUrl && <Box sx={{ mt: 3, p: 2, border: '1px solid rgba(255,255,255,.10)', borderRadius: 2 }}>
+            <Typography className="detail-label">Источник и лицензия</Typography>
+            <Typography variant="body2" color="text.secondary">{asset.sourceName ?? 'Источник'} · {asset.author ?? 'Автор не указан'}</Typography>
+            {asset.authorUrl && <Button size="small" href={asset.authorUrl} target="_blank" rel="noreferrer" sx={{ px: 0 }}>Профиль автора</Button>}
+            <Typography variant="body2" color="text.secondary">Лицензия: {asset.license ?? 'Не указана'}</Typography>
+            <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mt: 1 }}>
+              <Button size="small" href={asset.sourceUrl} target="_blank" rel="noreferrer" endIcon={<OpenInNewRounded />}>Страница оригинала</Button>
+              {asset.originalFileUrl && <Button size="small" href={asset.originalFileUrl} target="_blank" rel="noreferrer" endIcon={<OpenInNewRounded />}>Скачать исходный файл</Button>}
+            </Stack>
+          </Box>}
           <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 2 }}>Добавлено: {asset.updatedAt}</Typography>
         </Grid>
       </Grid>

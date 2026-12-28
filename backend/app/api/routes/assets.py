@@ -1,10 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from io import BytesIO
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, get_db
 from app.models import Asset, Category, Tag, User
 from app.schemas.asset import AssetCreate, AssetRead, AssetUpdate
+from app.services.visual_search import encode_image
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
 
@@ -38,7 +44,7 @@ def list_assets(
     style: str | None = Query(default=None, max_length=80),
     tag: str | None = Query(default=None, max_length=60),
     skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=1000, ge=1, le=1500),
     db: Session = Depends(get_db),
 ):
     statement = select(Asset).options(
@@ -75,6 +81,75 @@ def create_asset(data: AssetCreate, db: Session = Depends(get_db), user: User = 
     db.add(asset)
     db.commit()
     return load_asset(db, asset.id)
+
+
+@router.post("/upload", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
+def upload_asset(
+    title: str = Form(..., min_length=2, max_length=120),
+    file: UploadFile = File(...),
+    category_id: int | None = Form(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Save a user image, classify its broad style and index it with CLIP."""
+    allowed_types = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+    max_upload_size = 10 * 1024 * 1024
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=415, detail="Поддерживаются PNG, JPG, WEBP и GIF.")
+
+    content = file.file.read(max_upload_size + 1)
+    if len(content) > max_upload_size:
+        raise HTTPException(status_code=413, detail="Размер изображения не должен превышать 10 МБ.")
+
+    try:
+        image = Image.open(BytesIO(content))
+        image.seek(0)
+        image.load()
+        image = ImageOps.exif_transpose(image).convert("RGB")
+        if image.width < 32 or image.height < 32:
+            raise HTTPException(status_code=422, detail="Изображение слишком маленькое.")
+        image.thumbnail((1600, 1600))
+    except (UnidentifiedImageError, OSError, ValueError):
+        raise HTTPException(status_code=422, detail="Не удалось прочитать изображение.")
+
+    category = None
+    if category_id is not None:
+        category = db.get(Category, category_id)
+        if category is None:
+            raise HTTPException(status_code=404, detail="Category not found")
+
+    try:
+        embedding = encode_image(image)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось загрузить CLIP. Проверь установку модели и интернет при первом запуске.",
+        ) from exc
+
+    upload_dir = Path(__file__).resolve().parents[2] / "static" / "user-assets"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"upload-{uuid4().hex}.webp"
+    image_path = upload_dir / filename
+    image.save(image_path, format="WEBP", quality=90, method=4)
+
+    style_labels = embedding.get("style_label") or ["Not classified"]
+    asset = Asset(
+        title=title.strip(),
+        description="Изображение добавлено пользователем.",
+        image_path=f"/static/user-assets/{filename}",
+        style=style_labels[0][:80],
+        category=category,
+        source_name="Пользовательская загрузка",
+        embedding={"clip": embedding["clip"], "style": embedding["style"]},
+    )
+    db.add(asset)
+    try:
+        db.commit()
+        return load_asset(db, asset.id)
+    except Exception:
+        db.rollback()
+        image_path.unlink(missing_ok=True)
+        raise
 
 
 @router.get("/{asset_id}", response_model=AssetRead)

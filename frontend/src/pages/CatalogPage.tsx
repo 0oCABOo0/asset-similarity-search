@@ -5,12 +5,12 @@ import { Link } from 'react-router-dom';
 import PageTitle from '../shared/components/PageTitle';
 import AssetCard from '../entities/asset/AssetCard';
 import { useAssets } from '../entities/asset/AssetContext';
-import { CATEGORIES, STYLES } from '../entities/asset/types';
+import { STYLES } from '../entities/asset/types';
 import AddAssetDialog from '../features/catalog/AddAssetDialog';
 import { useAuth } from '../features/auth/AuthContext';
 
 export default function CatalogPage() {
-  const { assets, addAsset, loading, error } = useAssets();
+  const { assets, categories, addAsset, loading, error } = useAssets();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -18,7 +18,7 @@ export default function CatalogPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const filteredAssets = useMemo(() => assets.filter((asset) => {
-    const matchesQuery = `${asset.title} ${asset.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase());
+    const matchesQuery = `${asset.title} ${asset.description} ${asset.style} ${asset.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase());
     const matchesCategory = category === 'All' || asset.category === category;
     const matchesStyle = style === 'All' || asset.style === style;
     return matchesQuery && matchesCategory && matchesStyle;
@@ -66,7 +66,7 @@ export default function CatalogPage() {
         />
         <TextField select size="small" label="Категория" value={category} onChange={(event) => setCategory(event.target.value)} className="catalog-filter-field">
           <MenuItem value="All">Все категории</MenuItem>
-          {CATEGORIES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+          {Array.from(new Set(assets.map((asset) => asset.category))).sort().map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
         </TextField>
         <TextField select size="small" label="Стиль" value={style} onChange={(event) => setStyle(event.target.value)} className="catalog-filter-field">
           <MenuItem value="All">Все стили</MenuItem>
@@ -84,7 +84,7 @@ export default function CatalogPage() {
       ) : (
         <Paper className="empty-state" elevation={0}><SearchRounded /><Typography variant="h3">Ничего не найдено</Typography><Typography color="text.secondary">Попробуй изменить запрос или фильтры.</Typography></Paper>
       )}
-      {user && <AddAssetDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onAdd={addAsset} />}
+      {user && <AddAssetDialog open={dialogOpen} categories={categories} onClose={() => setDialogOpen(false)} onAdd={addAsset} />}
     </Box>
   );
 }

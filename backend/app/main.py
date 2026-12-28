@@ -6,16 +6,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.api.routes import assets, auth, categories, favorites, tags
+from app.api.routes import assets, auth, categories, favorites, search, tags
 from app.core.config import CORS_ORIGINS
 from app.db.base import Base
+from app.db.migrations import upgrade_asset_columns
 from app.db.session import engine
 from app import models  # noqa: F401 - registers models with SQLAlchemy metadata
+
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    upgrade_asset_columns(engine)
     yield
 
 
@@ -42,6 +45,7 @@ app.include_router(assets.router, prefix="/api")
 app.include_router(categories.router, prefix="/api")
 app.include_router(tags.router, prefix="/api")
 app.include_router(favorites.router, prefix="/api")
+app.include_router(search.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["Health"])
