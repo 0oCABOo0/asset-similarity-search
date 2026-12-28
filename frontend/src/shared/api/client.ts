@@ -32,7 +32,7 @@ function getErrorMessage(data: unknown, fallback: string): string {
 async function readResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(getErrorMessage(data, `Request failed (${response.status})`));
+  if (!response.ok) throw new Error(getErrorMessage(data, `Ошибка запроса (${response.status})`));
   return data as T;
 }
 

@@ -20,7 +20,7 @@ class Asset(Base):
     title: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_path: Mapped[str] = mapped_column(String(500), nullable=False)
-    style: Mapped[str] = mapped_column(String(80), nullable=False, default="Not classified")
+    style: Mapped[str] = mapped_column(String(80), nullable=False, default="Не классифицировано")
     category_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id", ondelete="RESTRICT"), nullable=True
     )

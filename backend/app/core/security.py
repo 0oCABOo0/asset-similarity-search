@@ -39,10 +39,10 @@ def decode_access_token(token: str) -> int:
     try:
         payload = jwt.decode(token, AUTH_SECRET_KEY, algorithms=[ALGORITHM])
         if payload.get("type") != "access":
-            raise ValueError("Wrong token type")
+            raise ValueError("Неверный тип токена")
         return int(payload["sub"])
     except (jwt.InvalidTokenError, KeyError, TypeError, ValueError) as exc:
-        raise HTTPException(status_code=401, detail="Invalid or expired access token") from exc
+        raise HTTPException(status_code=401, detail="Токен доступа недействителен или срок его действия истёк.") from exc
 
 
 def create_refresh_token() -> str:

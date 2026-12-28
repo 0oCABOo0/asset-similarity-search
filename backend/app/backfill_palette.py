@@ -1,4 +1,4 @@
-"""Calculate and save dominant colors for assets already stored in PostgreSQL."""
+"""Рассчитывает и сохраняет доминирующие цвета уже загруженных ассетов."""
 
 from pathlib import Path
 
@@ -16,7 +16,7 @@ STATIC_DIR = APP_DIR / "static"
 
 
 def get_local_image_path(image_path: str) -> Path | None:
-    """Resolve a /static/... URL to a safe path inside app/static."""
+    """Преобразует URL /static/... в безопасный локальный путь внутри app/static."""
     normalized = image_path.split("?", 1)[0].replace("\\", "/")
     if normalized.startswith("/static/"):
         relative_path = normalized.removeprefix("/static/")

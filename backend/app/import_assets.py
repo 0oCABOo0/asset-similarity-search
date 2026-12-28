@@ -1,7 +1,8 @@
-"""Import real CC0 game-art previews from the OpenGameArt metadata dataset.
+"""Импортирует реальные превью игровых ассетов из набора OpenGameArt CC0.
 
-The full source archive is very large. This importer downloads only preview images
-for a bounded number of records and keeps author, source and license information.
+Полный набор слишком велик для локального проекта, поэтому импортёр скачивает
+только превью выбранного количества публикаций и сохраняет сведения об источнике,
+авторе и лицензии.
 """
 
 from __future__ import annotations
@@ -90,7 +91,7 @@ def normalize_image_url(value: str) -> str | None:
 
 
 def download_preview(row: dict[str, Any]):
-    """Try the available previews and return the first valid image."""
+    """Пробует доступные превью и возвращает первое изображение, которое удалось открыть."""
     headers = {"User-Agent": USER_AGENT, "Referer": "https://opengameart.org/"}
     for preview_url in row.get("preview_images") or []:
         url = normalize_image_url(preview_url)
@@ -203,13 +204,13 @@ def prepare_rows(limit: int, existing_urls: set[str]) -> list[tuple[dict, str, A
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Import real CC0 OpenGameArt assets and index them with CLIP.")
-    parser.add_argument("--limit", type=int, default=400, help="Maximum number of new assets to import in this run (default: 400).")
-    parser.add_argument("--keep-demo", action="store_true", help="Keep the original eight local demo illustrations.")
+    parser = argparse.ArgumentParser(description="Импорт реальных ассетов OpenGameArt CC0 и их индексация с помощью CLIP.")
+    parser.add_argument("--limit", type=int, default=400, help="Максимальное количество новых ассетов за запуск (по умолчанию: 400).")
+    parser.add_argument("--keep-demo", action="store_true", help="Не удалять восемь старых локальных демонстрационных иллюстраций.")
     args = parser.parse_args()
 
     if args.limit < 1 or args.limit > 1500:
-        parser.error("--limit must be between 1 and 1500")
+        parser.error("Параметр --limit должен быть в диапазоне от 1 до 1500.")
 
     Base.metadata.create_all(bind=engine)
     upgrade_asset_columns(engine)
@@ -244,13 +245,13 @@ def main() -> None:
                     tags.append(tag)
                     seen_tags.add(tag.id)
 
-            style_labels = embedding.get("style_label") or ["Not classified"]
+            style_labels = embedding.get("style_label") or ["Не классифицировано"]
             asset = db.scalar(select(Asset).where(Asset.source_url == source_url))
             if asset is None:
-                asset = Asset(title=str(row.get("title") or "Untitled asset")[:120])
+                asset = Asset(title=str(row.get("title") or "Без названия")[:120])
                 db.add(asset)
 
-            asset.title = str(row.get("title") or "Untitled asset")[:120]
+            asset.title = str(row.get("title") or "Без названия")[:120]
             asset.description = str(row.get("description") or "")[:2000]
             asset.image_path = f"/static/community-assets/{file_name}"
             asset.style = style_labels[0][:80]
@@ -258,7 +259,7 @@ def main() -> None:
             asset.tags = tags
             asset.source_url = source_url[:1000]
             asset.source_name = "OpenGameArt.org"
-            asset.author = str(row.get("author") or "Unknown")[:160]
+            asset.author = str(row.get("author") or "Неизвестный автор")[:160]
             asset.author_url = str(row.get("author_url") or "")[:1000] or None
             asset.license = "CC0 1.0 Universal"
             files = row.get("files") or []

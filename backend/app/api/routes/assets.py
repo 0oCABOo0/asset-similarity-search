@@ -14,7 +14,7 @@ from app.services.palette import extract_dominant_colors
 from app.services.tagging import get_or_create_tags
 from app.services.visual_search import encode_image
 
-router = APIRouter(prefix="/assets", tags=["Assets"])
+router = APIRouter(prefix="/assets", tags=["Ассеты"])
 
 
 def load_asset(db: Session, asset_id: int) -> Asset:
@@ -25,7 +25,7 @@ def load_asset(db: Session, asset_id: int) -> Asset:
     )
     asset = db.scalar(statement)
     if asset is None:
-        raise HTTPException(status_code=404, detail="Asset not found")
+        raise HTTPException(status_code=404, detail="Ассет не найден.")
     return asset
 
 
@@ -35,7 +35,7 @@ def find_tags(db: Session, tag_ids: list[int]) -> list[Tag]:
         return []
     tags = list(db.scalars(select(Tag).where(Tag.id.in_(unique_ids))).all())
     if len(tags) != len(unique_ids):
-        raise HTTPException(status_code=404, detail="One or more tags were not found")
+        raise HTTPException(status_code=404, detail="Один или несколько тегов не найдены.")
     return tags
 
 
@@ -70,7 +70,7 @@ def create_asset(data: AssetCreate, db: Session = Depends(get_db), user: User = 
     if data.category_id is not None:
         category = db.get(Category, data.category_id)
         if category is None:
-            raise HTTPException(status_code=404, detail="Category not found")
+            raise HTTPException(status_code=404, detail="Категория не найдена.")
 
     asset = Asset(
         title=data.title.strip(),
@@ -95,7 +95,7 @@ def upload_asset(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Save a user image, classify its broad style and index it with CLIP."""
+    """Сохраняет пользовательское изображение и добавляет его в индекс CLIP."""
     allowed_types = {"image/png", "image/jpeg", "image/webp", "image/gif"}
     max_upload_size = 10 * 1024 * 1024
     if file.content_type not in allowed_types:
@@ -122,7 +122,7 @@ def upload_asset(
     if category_id is not None:
         category = db.get(Category, category_id)
         if category is None:
-            raise HTTPException(status_code=404, detail="Category not found")
+            raise HTTPException(status_code=404, detail="Категория не найдена.")
 
     try:
         embedding = encode_image(model_image)
@@ -138,7 +138,7 @@ def upload_asset(
     image_path = upload_dir / filename
     image.save(image_path, format="WEBP", quality=90, method=4)
 
-    style_labels = embedding.get("style_label") or ["Not classified"]
+    style_labels = embedding.get("style_label") or ["Не классифицировано"]
     asset = Asset(
         title=title.strip(),
         description="Изображение добавлено пользователем.",
@@ -188,7 +188,7 @@ def update_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db)
         else:
             category = db.get(Category, category_id)
             if category is None:
-                raise HTTPException(status_code=404, detail="Category not found")
+                raise HTTPException(status_code=404, detail="Категория не найдена.")
             asset.category = category
 
     if "tag_names" in changes:

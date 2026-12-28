@@ -27,10 +27,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Box className="brand-mark"><AutoAwesomeRounded /></Box>
         <Box>
           <Typography className="brand-name">Asset Atelier</Typography>
-          <Typography className="brand-caption">GRAPHIC LIBRARY</Typography>
+          <Typography className="brand-caption">ГРАФИЧЕСКАЯ БИБЛИОТЕКА</Typography>
         </Box>
       </Box>
-      <Typography className="nav-section-label">WORKSPACE</Typography>
+      <Typography className="nav-section-label">РАБОЧЕЕ ПРОСТРАНСТВО</Typography>
       <List disablePadding className="nav-list">
         {navigation.map((item) => (
           <ListItemButton
@@ -51,7 +51,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Box className="profile-row">
           <Avatar sx={{ width: 34, height: 34, bgcolor: '#354b3d', color: '#c5f49f', fontSize: 13 }}>AA</Avatar>
           <Box>
-            <Typography className="profile-name">Asset Library</Typography>
+            <Typography className="profile-name">Моя библиотека</Typography>
             <Typography className="profile-role">Локальная коллекция</Typography>
           </Box>
           <Box className="online-dot" />
@@ -89,9 +89,9 @@ export default function AppLayout() {
             <MenuRounded />
           </IconButton>
           <Box className="topbar-breadcrumb">
-            <Typography variant="body2" color="text.secondary">LIBRARY</Typography>
+            <Typography variant="body2" color="text.secondary">КАТАЛОГ</Typography>
             <Box className="breadcrumb-separator" />
-            <Typography variant="body2">Creative assets</Typography>
+            <Typography variant="body2">Графические ассеты</Typography>
           </Box>
           <Box className="topbar-right" sx={{ gap: 1 }}>
             <Box className="status-pill"><span /> Все системы работают</Box>

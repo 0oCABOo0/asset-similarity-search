@@ -1,49 +1,46 @@
-# Backend
+# Серверная часть
 
-FastAPI API for Asset Similarity Search. It uses PostgreSQL through SQLAlchemy.
+Backend приложения реализован на Python, FastAPI и SQLAlchemy. Для хранения данных используется PostgreSQL, для авторизации — JWT-токен доступа и сессии обновления, для визуального поиска — OpenCLIP ViT-B/32.
 
-## Setup (PowerShell)
+Подробная инструкция по установке, настройке базы и запуску всего приложения находится в корневом [`README.md`](../README.md).
 
-Run from the repository root:
+## Быстрый запуск
+
+Из корневой папки проекта:
 
 ```powershell
-Copy-Item .env.example .env
-# Edit .env and set DATABASE_URL and AUTH_SECRET_KEY
 cd backend
 py -3.15 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
+pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The first launch creates missing database tables. Existing asset/category/tag tables are not dropped. Open `http://127.0.0.1:8000/docs` for the API docs.
+Перед запуском должен быть создан корневой `.env` и база PostgreSQL `asset_similarity`.
 
-Seed the eight demonstration assets from another terminal:
+## Импорт каталога
+
+Для загрузки реальных изображений и расчёта эмбеддингов из папки `backend`:
 
 ```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-python -m app.seed
+python -m app.import_assets --limit 400
 ```
 
-## Authentication
+Параметр `--limit` задаёт число новых записей за один запуск. Повторный импорт пропускает публикации, которые уже есть в базе.
 
-- `POST /api/auth/register` and `POST /api/auth/login` return an access JWT.
-- The refresh token is random, stored as a hash in PostgreSQL and sent as an HttpOnly cookie.
-- `POST /api/auth/refresh` rotates the refresh session and returns a new access JWT.
-- `POST /api/auth/logout` revokes the current refresh session.
-- Protected endpoints require `Authorization: Bearer <access-token>`.
-- Access tokens live for 15 minutes; refresh sessions live for 7 days by default.
+## Пересчёт палитры
 
-Passwords are hashed with Argon2. Never commit `.env` or share its contents.
-
-## Пересчёт цветовой палитры существующих ассетов
-
-После обновления схемы БД запусти из папки `backend`:
+Если в базе остались старые изображения без цветовой палитры:
 
 ```powershell
 python -m app.backfill_palette
 ```
 
-Команда читает локальные файлы из `app/static`, извлекает до пяти доминирующих цветов и сохраняет HEX-коды в `assets.colors`. CLIP-эмбеддинги не пересчитываются.
+Команда обновляет поле `assets.colors`, не пересчитывая CLIP-эмбеддинги.
+
+## Проверка API
+
+- Swagger UI: http://127.0.0.1:8000/docs
+- Состояние API и подключения к БД: http://127.0.0.1:8000/api/health

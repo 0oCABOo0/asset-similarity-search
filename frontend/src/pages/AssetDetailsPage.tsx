@@ -9,7 +9,7 @@ import { useAssets } from '../entities/asset/AssetContext';
 import { useFavorites } from '../features/favorites/FavoritesContext';
 import { useAuth } from '../features/auth/AuthContext';
 import AssetCard from '../entities/asset/AssetCard';
-import { STYLES } from '../entities/asset/types';
+import { STYLES, displayCategory, displayStyle } from '../entities/asset/types';
 
 export default function AssetDetailsPage() {
   const { assetId } = useParams();
@@ -80,9 +80,9 @@ export default function AssetDetailsPage() {
           <Paper className="details-image-panel" elevation={0}><img src={asset.imagePath} alt={asset.title} /></Paper>
         </Grid>
         <Grid size={{ xs: 12, lg: 5 }}>
-          <Typography className="eyebrow">ASSET DETAILS / {asset.category.toUpperCase()}</Typography>
+          <Typography className="eyebrow">ДЕТАЛИ АССЕТА / {displayCategory(asset.category).toUpperCase()}</Typography>
           <Typography variant="h1" className="details-title">{asset.title}</Typography>
-          <Chip label={asset.style} className="style-chip details-style" />
+          <Chip label={displayStyle(asset.style)} className="style-chip details-style" />
           <Typography color="text.secondary" className="details-description">{asset.description}</Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" className="details-actions">
             <Button variant="contained" startIcon={favorite ? <FavoriteRounded /> : <FavoriteBorderRounded />} onClick={() => user ? void toggleFavorite(asset.id) : navigate('/login')}>{favorite ? 'В избранном' : 'В избранное'}</Button>
@@ -125,7 +125,7 @@ export default function AssetDetailsPage() {
           <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 2 }}>Добавлено: {asset.updatedAt}</Typography>
         </Grid>
       </Grid>
-      {related.length > 0 && <Box className="related-section"><Typography className="eyebrow">SAME VISUAL LANGUAGE</Typography><Typography variant="h2" className="section-heading">Похожие по стилю</Typography><Grid container spacing={2.2}>{related.map((item) => <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4 }}><AssetCard asset={item} /></Grid>)}</Grid></Box>}
+      {related.length > 0 && <Box className="related-section"><Typography className="eyebrow">ПОХОЖИЕ ПО СТИЛЮ</Typography><Typography variant="h2" className="section-heading">Похожие по стилю</Typography><Grid container spacing={2.2}>{related.map((item) => <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4 }}><AssetCard asset={item} /></Grid>)}</Grid></Box>}
 
       <Dialog open={editOpen} onClose={() => setEditOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Редактировать ассет</DialogTitle>
@@ -134,10 +134,10 @@ export default function AssetDetailsPage() {
           <TextField label="Название" value={title} onChange={(event) => setTitle(event.target.value)} />
           <TextField label="Описание" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
           <TextField select label="Категория" value={category} onChange={(event) => setCategory(event.target.value)}>
-            {categories.map((item) => <MenuItem key={item.id} value={item.name}>{item.name}</MenuItem>)}
+            {categories.map((item) => <MenuItem key={item.id} value={item.name}>{displayCategory(item.name)}</MenuItem>)}
           </TextField>
           <TextField select label="Стиль" value={style} onChange={(event) => setStyle(event.target.value)}>
-            {STYLES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+            {STYLES.map((item) => <MenuItem key={item} value={item}>{displayStyle(item)}</MenuItem>)}
           </TextField>
           <Autocomplete
             multiple

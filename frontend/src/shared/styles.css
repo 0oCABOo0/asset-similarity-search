@@ -32,6 +32,15 @@ a { color: inherit; text-decoration: none; }
 .status-pill { display: flex; align-items: center; gap: 7px; border: 1px solid rgba(183,239,145,.13); background: rgba(183,239,145,.04); border-radius: 20px; padding: 7px 10px; font-size: 10px; color: #a9b6a9; }
 .status-pill span { width: 6px; height: 6px; border-radius: 50%; background: #a8e18a; }
 .mobile-menu-button, .mobile-drawer-close { display: none !important; }
+@keyframes page-appear {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-container > * { animation: page-appear .22s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .page-container > * { animation: none; }
+  .asset-card, .asset-card-image, .asset-card-arrow { transition: none !important; }
+}
 .page-container { max-width: 1500px; margin: 0 auto; padding: 42px 44px 70px; }
 .page-title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 30px; }
 .page-heading { font-size: clamp(30px, 3vw, 42px) !important; margin-top: 8px !important; }

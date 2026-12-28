@@ -14,6 +14,7 @@ import { apiRequest } from '../shared/api/client';
 import { mapApiAsset, useAssets } from '../entities/asset/AssetContext';
 import type { ApiSimilarityResponse } from '../entities/asset/AssetContext';
 import type { Asset } from '../entities/asset/types';
+import { displayCategory, displayStyle } from '../entities/asset/types';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -118,10 +119,10 @@ export default function SearchPage() {
 
   return (
     <Box>
-      <PageTitle eyebrow="CLIP VISUAL SEARCH" title="Поиск похожих" description="Загрузи любой референс — CLIP сравнит его визуальное представление с проиндексированными ассетами каталога." />
+      <PageTitle eyebrow="ПОИСК С ПОМОЩЬЮ CLIP" title="Поиск похожих" description="Загрузи любой референс — CLIP сравнит его визуальное представление с проиндексированными ассетами каталога." />
       <Paper className="search-workspace" elevation={0}>
         <Box className="search-upload-panel">
-          <Chip icon={<PsychologyAltRounded />} label="AI-POWERED IMAGE RETRIEVAL" className="hero-chip" />
+          <Chip icon={<PsychologyAltRounded />} label="НЕЙРОСЕТЕВОЙ ПОИСК" className="hero-chip" />
           <Typography variant="h2">Найди свой<br /><span>визуальный язык.</span></Typography>
           <Typography color="text.secondary">Модель анализирует изображение, а поиск учитывает визуальное содержание, цветовую палитру и структуру.</Typography>
           <label
@@ -150,17 +151,17 @@ export default function SearchPage() {
           {file && !error && <Alert icon={<CheckCircleRounded />} severity="success" sx={{ mt: 2, fontSize: 12 }}>Изображение готово к анализу.</Alert>}
         </Box>
         <Box className="search-options-panel">
-          <Typography className="eyebrow">SEARCH SETTINGS</Typography>
+          <Typography className="eyebrow">ПАРАМЕТРЫ ПОИСКА</Typography>
           <Typography variant="h3" className="options-title">Настройки поиска</Typography>
           <Typography className="field-label">Категория ассета</Typography>
           <Select fullWidth size="small" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <MenuItem value="All">Все категории</MenuItem>
-            {categories.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
+            {categories.map((item) => <MenuItem key={item.id} value={String(item.id)}>{displayCategory(item.name)}</MenuItem>)}
           </Select>
           <Typography className="field-label">Предполагаемый стиль</Typography>
           <Select fullWidth size="small" value={style} onChange={(event) => setStyle(event.target.value)}>
             <MenuItem value="All">Любой стиль</MenuItem>
-            {styles.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+            {styles.map((item) => <MenuItem key={item} value={item}>{displayStyle(item)}</MenuItem>)}
           </Select>
           <Box className="match-mode-card">
             <PsychologyAltRounded />
@@ -180,7 +181,7 @@ export default function SearchPage() {
         <Box className="search-results-section">
           <Box className="section-heading-row">
             <Box>
-              <Typography className="eyebrow">NEURAL MATCHES</Typography>
+              <Typography className="eyebrow">РЕЗУЛЬТАТЫ ПОИСКА</Typography>
               <Typography variant="h2" className="section-heading">Подходящие ассеты</Typography>
               <Typography variant="body2" color="text.secondary">Запрос: {queryAssetTitle}. Проиндексировано ассетов: {indexedCount}.</Typography>
             </Box>

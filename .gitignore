@@ -1,4 +1,4 @@
-# Environment and secrets
+# Локальные настройки и секреты
 .env
 .env.*
 !.env.example
@@ -15,21 +15,21 @@ dist/
 .pytest_cache/
 .mypy_cache/
 
-# Node
+# Node.js
 node_modules/
 frontend/dist/
 frontend/.vite/
 
-# IDE and OS
+# IDE и системные файлы
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 
-# Logs
+# Журналы
 *.log
 
-# Downloaded catalog previews and local model/data caches
+# Локальные изображения, загруженные превью и данные модели
 backend/app/static/community-assets/*
 !backend/app/static/community-assets/.gitkeep
 backend/app/static/user-assets/*

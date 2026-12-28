@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import PageTitle from '../shared/components/PageTitle';
 import AssetCard from '../entities/asset/AssetCard';
 import { useAssets } from '../entities/asset/AssetContext';
-import { STYLES } from '../entities/asset/types';
+import { STYLES, displayCategory, displayStyle } from '../entities/asset/types';
 import AddAssetDialog from '../features/catalog/AddAssetDialog';
 import { useAuth } from '../features/auth/AuthContext';
 
@@ -27,14 +27,14 @@ export default function CatalogPage() {
   return (
     <Box>
       <PageTitle
-        eyebrow="YOUR CREATIVE SPACE"
+        eyebrow="ТВОЯ БИБЛИОТЕКА"
         title="Библиотека ассетов"
         description="Собирай визуальные референсы и находи графику в едином художественном стиле."
         action={user ? <Button variant="outlined" startIcon={<AddRounded />} onClick={() => setDialogOpen(true)}>Добавить ассет</Button> : undefined}
       />
       <Paper className="hero-panel" elevation={0}>
         <Box className="hero-copy">
-          <Chip icon={<AutoAwesomeRounded />} label="STYLE DISCOVERY" className="hero-chip" />
+          <Chip icon={<AutoAwesomeRounded />} label="ПОИСК ЕДИНОГО СТИЛЯ" className="hero-chip" />
           <Typography variant="h2">Один стиль.<br /><span>Больше идей.</span></Typography>
           <Typography color="text.secondary">Загрузи изображение и найди ассеты, которые будут смотреться с ним как часть одного мира.</Typography>
           <Button component={Link} to="/search" variant="contained" endIcon={<ArrowRightAltRounded />}>Найти похожие</Button>
@@ -50,7 +50,7 @@ export default function CatalogPage() {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Box className="section-heading-row">
         <Box>
-          <Typography className="eyebrow">CURATED COLLECTION</Typography>
+          <Typography className="eyebrow">КОЛЛЕКЦИЯ АССЕТОВ</Typography>
           <Typography variant="h2" className="section-heading">Коллекция ассетов</Typography>
         </Box>
         <Typography color="text.secondary" variant="body2">{filteredAssets.length} из {assets.length}</Typography>
@@ -66,11 +66,11 @@ export default function CatalogPage() {
         />
         <TextField select size="small" label="Категория" value={category} onChange={(event) => setCategory(event.target.value)} className="catalog-filter-field">
           <MenuItem value="All">Все категории</MenuItem>
-          {Array.from(new Set(assets.map((asset) => asset.category))).sort().map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+          {Array.from(new Set(assets.map((asset) => asset.category))).sort().map((name) => <MenuItem key={name} value={name}>{displayCategory(name)}</MenuItem>)}
         </TextField>
         <TextField select size="small" label="Стиль" value={style} onChange={(event) => setStyle(event.target.value)} className="catalog-filter-field">
           <MenuItem value="All">Все стили</MenuItem>
-          {STYLES.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+          {STYLES.map((item) => <MenuItem key={item} value={item}>{displayStyle(item)}</MenuItem>)}
         </TextField>
       </Box>
       {loading ? <Box sx={{ py: 8, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box> : filteredAssets.length ? (

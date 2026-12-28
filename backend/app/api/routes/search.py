@@ -12,7 +12,7 @@ from app.models import Asset
 from app.schemas.asset import AssetRead
 from app.services.visual_search import MODEL_LABEL, compare_embeddings, encode_image
 
-router = APIRouter(prefix="/search", tags=["Visual search"])
+router = APIRouter(prefix="/search", tags=["Визуальный поиск"])
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 ALLOWED_CONTENT_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 
@@ -78,7 +78,7 @@ async def search_by_image(
     if not candidates:
         raise HTTPException(
             status_code=409,
-            detail="В каталоге пока нет проиндексированных изображений. Сначала импортируй ассеты и их embeddings.",
+            detail="В каталоге пока нет проиндексированных изображений. Сначала импортируй ассеты и их эмбеддинги.",
         )
 
     try:

@@ -1,4 +1,4 @@
-"""CLIP embeddings and lightweight visual-style features for asset search."""
+"""CLIP-эмбеддинги и дополнительные визуальные признаки для поиска ассетов."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ _style_text_features: Any = None
 
 
 def get_model():
-    """Load the model only when indexing or visual search is first requested."""
+    """Загружает модель при первом импорте или запуске визуального поиска."""
     global _model, _preprocess, _device, _style_text_features
 
     if _model is not None:
@@ -63,12 +63,12 @@ def get_model():
         _preprocess = preprocess
         _style_text_features = text_features
 
-        print(f"Visual model loaded: {MODEL_LABEL} ({_device})")
+        print(f"Загружена модель: {MODEL_LABEL} ({_device})")
         return _model, _preprocess, _device, _style_text_features
 
 
 def palette_features(image: Image.Image) -> list[float]:
-    """Return a normalized HSV + edge histogram used to emphasize visual style."""
+    """Возвращает нормированную гистограмму HSV и контуров для сравнения изображений."""
     image = ImageOps.exif_transpose(image).convert("RGB")
     image.thumbnail((192, 192))
 
@@ -96,7 +96,7 @@ def palette_features(image: Image.Image) -> list[float]:
 def encode_images(
     images: list[Image.Image], batch_size: int = 24
 ) -> list[dict[str, list[float] | list[str]]]:
-    """Create CLIP and style descriptors for a batch of PIL images."""
+    """Рассчитывает CLIP-эмбеддинги и дополнительные признаки для набора изображений."""
     import torch
 
     model, preprocess, device, style_text_features = get_model()
@@ -126,12 +126,12 @@ def encode_images(
 
 
 def encode_image(image: Image.Image) -> dict[str, list[float] | list[str]]:
-    """Create an embedding for one uploaded query image."""
+    """Рассчитывает эмбеддинг для загруженного изображения-референса."""
     return encode_images([image])[0]
 
 
 def compare_embeddings(query: dict, candidate: dict) -> tuple[float, float, float]:
-    """Return total, semantic and palette similarity as percentages."""
+    """Возвращает общую, семантическую и палитровую оценки сходства в процентах."""
     query_clip = np.asarray(query.get("clip", []), dtype=np.float32)
     candidate_clip = np.asarray(candidate.get("clip", []), dtype=np.float32)
     query_style = np.asarray(query.get("style", []), dtype=np.float32)

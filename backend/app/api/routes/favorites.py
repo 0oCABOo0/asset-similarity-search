@@ -6,7 +6,7 @@ from app.api.deps import get_current_user, get_db
 from app.models import Asset, User, user_favorites
 from app.schemas.asset import AssetRead
 
-router = APIRouter(prefix="/me/favorites", tags=["Favorites"])
+router = APIRouter(prefix="/me/favorites", tags=["Избранное"])
 
 
 @router.get("", response_model=list[AssetRead])
@@ -29,7 +29,7 @@ def add_favorite(
 ):
     asset = db.get(Asset, asset_id)
     if asset is None:
-        raise HTTPException(status_code=404, detail="Asset not found")
+        raise HTTPException(status_code=404, detail="Ассет не найден.")
     if asset not in user.favorites:
         user.favorites.append(asset)
         db.commit()
@@ -44,7 +44,7 @@ def remove_favorite(
 ):
     asset = db.get(Asset, asset_id)
     if asset is None:
-        raise HTTPException(status_code=404, detail="Asset not found")
+        raise HTTPException(status_code=404, detail="Ассет не найден.")
     if asset in user.favorites:
         user.favorites.remove(asset)
         db.commit()

@@ -8,7 +8,7 @@ from app.api.deps import get_admin_user, get_db
 from app.models import Asset, Category, User
 from app.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
 
-router = APIRouter(prefix="/categories", tags=["Categories"])
+router = APIRouter(prefix="/categories", tags=["Категории"])
 
 
 def make_slug(name: str) -> str:
@@ -19,7 +19,7 @@ def check_name(db: Session, name: str, current_id: int | None = None) -> None:
     statement = select(Category).where(func.lower(Category.name) == name.strip().lower())
     existing = db.scalar(statement)
     if existing is not None and existing.id != current_id:
-        raise HTTPException(status_code=409, detail="Category with this name already exists")
+        raise HTTPException(status_code=409, detail="Категория с таким названием уже существует.")
 
 
 @router.get("", response_model=list[CategoryRead])
@@ -42,7 +42,7 @@ def create_category(data: CategoryCreate, db: Session = Depends(get_db), user: U
 def get_category(category_id: int, db: Session = Depends(get_db)):
     category = db.get(Category, category_id)
     if category is None:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise HTTPException(status_code=404, detail="Категория не найдена.")
     return category
 
 
@@ -50,7 +50,7 @@ def get_category(category_id: int, db: Session = Depends(get_db)):
 def update_category(category_id: int, data: CategoryUpdate, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     category = db.get(Category, category_id)
     if category is None:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise HTTPException(status_code=404, detail="Категория не найдена.")
     name = data.name.strip()
     check_name(db, name, category_id)
     category.name = name
@@ -64,10 +64,10 @@ def update_category(category_id: int, data: CategoryUpdate, db: Session = Depend
 def delete_category(category_id: int, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     category = db.get(Category, category_id)
     if category is None:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise HTTPException(status_code=404, detail="Категория не найдена.")
     has_assets = db.scalar(select(Asset.id).where(Asset.category_id == category_id).limit(1))
     if has_assets is not None:
-        raise HTTPException(status_code=409, detail="Category is used by assets and cannot be deleted")
+        raise HTTPException(status_code=409, detail="Категория используется ассетами и не может быть удалена.")
     db.delete(category)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

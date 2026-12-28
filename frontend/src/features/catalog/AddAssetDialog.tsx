@@ -3,6 +3,7 @@ import {
   Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle,
   MenuItem, TextField, Typography,
 } from '@mui/material';
+import { displayCategory } from '../../entities/asset/types';
 
 interface CategoryOption {
   id: number;
@@ -125,7 +126,7 @@ export default function AddAssetDialog({ open, categories, tags: availableTags, 
           autoFocus
         />
         <TextField select label="Категория" value={category} onChange={(event) => setCategory(event.target.value)}>
-          {categories.map((item) => <MenuItem key={item.id} value={item.name}>{item.name}</MenuItem>)}
+          {categories.map((item) => <MenuItem key={item.id} value={item.name}>{displayCategory(item.name)}</MenuItem>)}
         </TextField>
         <Autocomplete
           multiple

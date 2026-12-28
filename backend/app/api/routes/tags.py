@@ -7,13 +7,13 @@ from app.models import Tag, User
 from app.schemas.tag import TagCreate, TagRead, TagUpdate
 from app.services.tagging import make_tag_slug
 
-router = APIRouter(prefix="/tags", tags=["Tags"])
+router = APIRouter(prefix="/tags", tags=["Теги"])
 
 
 def check_name(db: Session, name: str, current_id: int | None = None) -> None:
     existing = db.scalar(select(Tag).where(func.lower(Tag.name) == name.strip().lower()))
     if existing is not None and existing.id != current_id:
-        raise HTTPException(status_code=409, detail="Tag with this name already exists")
+        raise HTTPException(status_code=409, detail="Тег с таким названием уже существует.")
 
 
 @router.get("", response_model=list[TagRead])
@@ -36,7 +36,7 @@ def create_tag(data: TagCreate, db: Session = Depends(get_db), user: User = Depe
 def get_tag(tag_id: int, db: Session = Depends(get_db)):
     tag = db.get(Tag, tag_id)
     if tag is None:
-        raise HTTPException(status_code=404, detail="Tag not found")
+        raise HTTPException(status_code=404, detail="Тег не найден.")
     return tag
 
 
@@ -44,7 +44,7 @@ def get_tag(tag_id: int, db: Session = Depends(get_db)):
 def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     tag = db.get(Tag, tag_id)
     if tag is None:
-        raise HTTPException(status_code=404, detail="Tag not found")
+        raise HTTPException(status_code=404, detail="Тег не найден.")
     name = data.name.strip()
     check_name(db, name, tag_id)
     tag.name = name
@@ -58,7 +58,7 @@ def update_tag(tag_id: int, data: TagUpdate, db: Session = Depends(get_db), user
 def delete_tag(tag_id: int, db: Session = Depends(get_db), user: User = Depends(get_admin_user)):
     tag = db.get(Tag, tag_id)
     if tag is None:
-        raise HTTPException(status_code=404, detail="Tag not found")
+        raise HTTPException(status_code=404, detail="Тег не найден.")
     db.delete(tag)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

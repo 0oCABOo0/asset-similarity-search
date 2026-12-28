@@ -1,11 +1,11 @@
-"""Small additive schema updates for databases created by earlier lab versions."""
+"""Дополнение схемы БД для сохранения совместимости с предыдущими версиями."""
 
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 
 def upgrade_asset_columns(engine: Engine) -> None:
-    """Add source metadata and visual embeddings without deleting existing assets."""
+    """Добавляет сведения об источниках и визуальные эмбеддинги без удаления ассетов."""
     inspector = inspect(engine)
     if not inspector.has_table("assets"):
         return
@@ -37,7 +37,7 @@ def upgrade_asset_columns(engine: Engine) -> None:
 
 
 def upgrade_asset_ownership(engine: Engine, admin_email: str = "") -> None:
-    """Add asset ownership and the administrator flag without deleting data."""
+    """Добавляет владельцев ассетов и признак администратора без удаления данных."""
     inspector = inspect(engine)
     if not inspector.has_table("assets") or not inspector.has_table("users"):
         return

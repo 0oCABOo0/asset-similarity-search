@@ -1,4 +1,4 @@
-"""Utilities for extracting a small set of dominant image colors."""
+"""Функции для извлечения доминирующих цветов изображения."""
 
 from __future__ import annotations
 
@@ -6,17 +6,17 @@ from PIL import Image, ImageOps
 
 
 def extract_dominant_colors(image: Image.Image, color_count: int = 5) -> list[str]:
-    """Return dominant visible colors as HEX strings, ordered by pixel share."""
+    """Возвращает видимые доминирующие цвета в формате HEX по доле пикселей."""
     if color_count < 1:
         return []
 
     rgba = ImageOps.exif_transpose(image).convert("RGBA")
     rgba.thumbnail((160, 160))
 
-    # Transparent pixels should not turn into black or white palette entries.
+    # Прозрачные пиксели не должны влиять на палитру.
     pixels = [
         (red, green, blue)
-        for red, green, blue, alpha in rgba.getdata()
+        for red, green, blue, alpha in rgba.get_flattened_data()
         if alpha >= 24
     ]
     if not pixels:

@@ -3,6 +3,7 @@ import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, IconButton, Ty
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthContext';
 import type { Asset } from './types';
+import { displayCategory, displayStyle } from './types';
 import { useFavorites } from '../../features/favorites/FavoritesContext';
 
 export default function AssetCard({ asset }: { asset: Asset }) {
@@ -30,12 +31,12 @@ export default function AssetCard({ asset }: { asset: Asset }) {
       <CardActionArea component={Link} to={`/asset/${asset.id}`}>
         <CardContent className="asset-card-content">
           <Box className="asset-card-meta">
-            <Typography className="asset-category">{asset.category}</Typography>
+            <Typography className="asset-category">{displayCategory(asset.category)}</Typography>
             <Typography className="asset-date">{asset.updatedAt}</Typography>
           </Box>
           <Typography className="asset-card-title">{asset.title}</Typography>
           <Box className="asset-card-footer">
-            <Chip label={asset.style} size="small" className="style-chip" />
+            <Chip label={displayStyle(asset.style)} size="small" className="style-chip" />
             {asset.matchScore !== undefined ? (
               <Typography className="asset-tag-count">{asset.matchScore}% сходство</Typography>
             ) : (

@@ -18,7 +18,7 @@ from app.core.security import (
 from app.models import RefreshSession, User
 from app.schemas.auth import AuthResponse, UserCreate, UserLogin, UserRead
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+router = APIRouter(prefix="/auth", tags=["Авторизация"])
 REFRESH_COOKIE = "asset_refresh"
 COOKIE_PATH = "/api/auth"
 
@@ -28,7 +28,7 @@ def set_refresh_cookie(response: Response, token: str) -> None:
         key=REFRESH_COOKIE,
         value=token,
         httponly=True,
-        secure=False,  # Local HTTP development; use True behind HTTPS in production.
+        secure=False,  # Для локальной разработки используется HTTP; при работе через HTTPS включи True.
         samesite="lax",
         max_age=REFRESH_TOKEN_DAYS * 24 * 60 * 60,
         path=COOKIE_PATH,
@@ -57,7 +57,7 @@ def register(data: UserCreate, response: Response, db: Session = Depends(get_db)
     email = str(data.email).strip().lower()
     existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
+        raise HTTPException(status_code=409, detail="Аккаунт с такой электронной почтой уже существует.")
 
     user = User(email=email, password_hash=hash_password(data.password))
     db.add(user)
@@ -66,7 +66,7 @@ def register(data: UserCreate, response: Response, db: Session = Depends(get_db)
         db.refresh(user)
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(status_code=409, detail="An account with this email already exists") from exc
+        raise HTTPException(status_code=409, detail="Аккаунт с такой электронной почтой уже существует.") from exc
     return issue_session(user, db, response)
 
 
@@ -75,7 +75,7 @@ def login(data: UserLogin, response: Response, db: Session = Depends(get_db)):
     email = str(data.email).strip().lower()
     user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
+        raise HTTPException(status_code=401, detail="Неверная электронная почта или пароль.")
     return issue_session(user, db, response)
 
 
@@ -83,7 +83,7 @@ def login(data: UserLogin, response: Response, db: Session = Depends(get_db)):
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     raw_token = request.cookies.get(REFRESH_COOKIE)
     if not raw_token:
-        raise HTTPException(status_code=401, detail="Refresh token is missing")
+        raise HTTPException(status_code=401, detail="Токен обновления отсутствует.")
 
     session = db.scalar(
         select(RefreshSession).where(RefreshSession.token_hash == hash_refresh_token(raw_token))
@@ -91,7 +91,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     now = datetime.now(timezone.utc)
     if session is None or session.revoked_at is not None:
         clear_refresh_cookie(response)
-        raise HTTPException(status_code=401, detail="Refresh token is invalid or revoked")
+        raise HTTPException(status_code=401, detail="Токен обновления недействителен или отозван.")
 
     expires_at = session.expires_at
     if expires_at.tzinfo is None:
@@ -100,7 +100,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         session.revoked_at = now
         db.commit()
         clear_refresh_cookie(response)
-        raise HTTPException(status_code=401, detail="Refresh token has expired")
+        raise HTTPException(status_code=401, detail="Срок действия токена обновления истёк.")
 
     user = session.user
     session.revoked_at = now

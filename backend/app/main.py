@@ -11,7 +11,7 @@ from app.core.config import ADMIN_EMAIL, CORS_ORIGINS
 from app.db.base import Base
 from app.db.migrations import upgrade_asset_columns, upgrade_asset_ownership
 from app.db.session import engine
-from app import models  # noqa: F401 - registers models with SQLAlchemy metadata
+from app import models  # noqa: F401 — регистрирует модели в метаданных SQLAlchemy
 
 
 
@@ -24,8 +24,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Asset Similarity Search API",
-    description="API каталога графических ассетов с регистрацией и пользовательскими коллекциями.",
+    title="API поиска похожих графических ассетов",
+    description="Каталог графических ассетов, авторизация, пользовательские коллекции и визуальный поиск.",
     version="2.0.0",
     lifespan=lifespan,
 )
@@ -49,7 +49,7 @@ app.include_router(favorites.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
 
 
-@app.get("/api/health", tags=["Health"])
+@app.get("/api/health", tags=["Состояние сервера"])
 def health_check():
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
