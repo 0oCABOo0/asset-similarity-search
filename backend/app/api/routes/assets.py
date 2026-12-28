@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.api.deps import get_current_user, get_db
 from app.models import Asset, Category, Tag, User
 from app.schemas.asset import AssetCreate, AssetRead, AssetUpdate
+from app.services.palette import extract_dominant_colors
 from app.services.visual_search import encode_image
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -57,8 +58,8 @@ def list_assets(
     if style:
         statement = statement.where(Asset.style.ilike(f"%{style.strip()}%"))
     if tag:
-        statement = statement.join(Asset.tags).where(Tag.name.ilike(tag.strip()))
-    statement = statement.distinct().order_by(Asset.created_at.desc()).offset(skip).limit(limit)
+        statement = statement.where(Asset.tags.any(Tag.name.ilike(tag.strip())))
+    statement = statement.order_by(Asset.created_at.desc()).offset(skip).limit(limit)
     return list(db.scalars(statement).all())
 
 
@@ -105,10 +106,12 @@ def upload_asset(
         image = Image.open(BytesIO(content))
         image.seek(0)
         image.load()
-        image = ImageOps.exif_transpose(image).convert("RGB")
+        image = ImageOps.exif_transpose(image).convert("RGBA")
         if image.width < 32 or image.height < 32:
             raise HTTPException(status_code=422, detail="Изображение слишком маленькое.")
         image.thumbnail((1600, 1600))
+        colors = extract_dominant_colors(image)
+        model_image = image.convert("RGB")
     except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(status_code=422, detail="Не удалось прочитать изображение.")
 
@@ -119,7 +122,7 @@ def upload_asset(
             raise HTTPException(status_code=404, detail="Category not found")
 
     try:
-        embedding = encode_image(image)
+        embedding = encode_image(model_image)
     except Exception as exc:
         raise HTTPException(
             status_code=503,
@@ -141,6 +144,7 @@ def upload_asset(
         category=category,
         source_name="Пользовательская загрузка",
         embedding={"clip": embedding["clip"], "style": embedding["style"]},
+        colors=colors,
     )
     db.add(asset)
     try:

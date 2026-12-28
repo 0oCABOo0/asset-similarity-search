@@ -31,6 +31,7 @@ export interface ApiAsset {
   author_url?: string | null;
   license?: string | null;
   original_file_url?: string | null;
+  colors?: string[] | null;
   created_at: string;
 }
 
@@ -76,7 +77,7 @@ export function mapApiAsset(item: ApiAsset, matchScore?: number): Asset {
     description: item.description ?? '',
     imagePath: apiAssetImage(item.image_path),
     tags: item.tags.map((tag) => tag.name),
-    colors: ['#8d9a84', '#c5a276', '#37463d'],
+    colors: item.colors ?? [],
     updatedAt: new Date(item.created_at).toLocaleDateString('ru-RU'),
     matchScore,
     sourceUrl: item.source_url ?? null,

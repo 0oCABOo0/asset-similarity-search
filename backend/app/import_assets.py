@@ -20,12 +20,13 @@ from urllib.parse import quote, urlparse
 import requests
 import zstandard
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from app.db.base import Base
 from app.db.migrations import upgrade_asset_columns
 from app.db.session import SessionLocal, engine
 from app.models import Asset, Category, Tag, asset_tags, user_favorites
+from app.services.palette import extract_dominant_colors
 from app.services.visual_search import encode_images
 
 DATASET_BASE = "https://huggingface.co/datasets/nyuuzyou/OpenGameArt-CC0/resolve/main/"
@@ -102,7 +103,7 @@ def download_preview(row: dict[str, Any]):
                 continue
             image = Image.open(io.BytesIO(response.content))
             image.seek(0)
-            image = ImageOps.exif_transpose(image).convert("RGB")
+            image = ImageOps.exif_transpose(image).convert("RGBA")
             if image.width < 48 or image.height < 48:
                 continue
             image.thumbnail((1200, 1200))
@@ -203,7 +204,7 @@ def prepare_rows(limit: int, existing_urls: set[str]) -> list[tuple[dict, str, A
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Import real CC0 OpenGameArt assets and index them with CLIP.")
-    parser.add_argument("--limit", type=int, default=400, help="Maximum number of assets to import (default: 400).")
+    parser.add_argument("--limit", type=int, default=400, help="Maximum number of new assets to import in this run (default: 400).")
     parser.add_argument("--keep-demo", action="store_true", help="Keep the original eight local demo illustrations.")
     args = parser.parse_args()
 
@@ -263,6 +264,7 @@ def main() -> None:
             files = row.get("files") or []
             asset.original_file_url = str(files[0].get("url"))[:1000] if files and files[0].get("url") else None
             asset.embedding = {"clip": embedding["clip"], "style": embedding["style"]}
+            asset.colors = extract_dominant_colors(image)
             imported += 1
 
         if not args.keep_demo:
@@ -275,10 +277,13 @@ def main() -> None:
                 print(f"Удалено старых нарисованных примеров: {len(demo_ids)}")
 
         db.commit()
+        total_opengameart = db.scalar(
+            select(func.count()).select_from(Asset).where(Asset.source_url.is_not(None))
+        ) or 0
 
     print("\nИмпорт завершён.")
     print(f"Добавлено/обновлено изображений: {imported}")
-    print(f"Всего записей OpenGameArt в базе: {len(existing_urls) + imported}")
+    print(f"Всего записей OpenGameArt в базе: {total_opengameart}")
     print("Источник: OpenGameArt.org; лицензия набора: CC0 1.0 Universal")
     print(f"Каталог данных: {STATIC_DIR}")
     print("Модель: CLIP ViT-B/32; эмбеддинги сохранены в PostgreSQL.")

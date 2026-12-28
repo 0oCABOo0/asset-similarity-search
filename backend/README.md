@@ -37,3 +37,13 @@ python -m app.seed
 - Access tokens live for 15 minutes; refresh sessions live for 7 days by default.
 
 Passwords are hashed with Argon2. Never commit `.env` or share its contents.
+
+## Пересчёт цветовой палитры существующих ассетов
+
+После обновления схемы БД запусти из папки `backend`:
+
+```powershell
+python -m app.backfill_palette
+```
+
+Команда читает локальные файлы из `app/static`, извлекает до пяти доминирующих цветов и сохраняет HEX-коды в `assets.colors`. CLIP-эмбеддинги не пересчитываются.

@@ -19,6 +19,7 @@ def upgrade_asset_columns(engine: Engine) -> None:
         "license": "VARCHAR(120)",
         "original_file_url": "VARCHAR(1000)",
         "embedding": "JSON",
+        "colors": "JSON",
     }
 
     with engine.begin() as connection:

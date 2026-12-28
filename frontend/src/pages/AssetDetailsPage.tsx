@@ -95,7 +95,18 @@ export default function AssetDetailsPage() {
           <Stack direction="row" flexWrap="wrap" gap={1}>{asset.tags.map((tag) => <Chip key={tag} label={tag} variant="outlined" className="tag-chip" />)}</Stack>
           <DividerLine />
           <Typography className="detail-label">Цветовая палитра</Typography>
-          <Stack direction="row" spacing={1}>{asset.colors.map((color) => <Box key={color} className="palette-swatch" sx={{ bgcolor: color }} title={color} />)}</Stack>
+          {asset.colors.length > 0 ? (
+            <Stack direction="row" spacing={1.2} flexWrap="wrap">
+              {asset.colors.map((color) => (
+                <Stack key={color} spacing={0.5} alignItems="center">
+                  <Box className="palette-swatch" sx={{ bgcolor: color }} title={color} />
+                  <Typography variant="caption" color="text.secondary">{color}</Typography>
+                </Stack>
+              ))}
+            </Stack>
+          ) : (
+            <Typography variant="body2" color="text.secondary">Палитра ещё не рассчитана.</Typography>
+          )}
           {asset.sourceUrl && <Box sx={{ mt: 3, p: 2, border: '1px solid rgba(255,255,255,.10)', borderRadius: 2 }}>
             <Typography className="detail-label">Источник и лицензия</Typography>
             <Typography variant="body2" color="text.secondary">{asset.sourceName ?? 'Источник'} · {asset.author ?? 'Автор не указан'}</Typography>

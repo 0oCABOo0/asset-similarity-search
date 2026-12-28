@@ -31,6 +31,7 @@ class Asset(Base):
     license: Mapped[str | None] = mapped_column(String(120), nullable=True)
     original_file_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     embedding: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    colors: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )

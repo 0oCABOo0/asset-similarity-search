@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CategoryShort(BaseModel):
@@ -54,4 +54,10 @@ class AssetRead(BaseModel):
     author_url: str | None = None
     license: str | None = None
     original_file_url: str | None = None
+    colors: list[str] = Field(default_factory=list)
     created_at: datetime
+
+    @field_validator("colors", mode="before")
+    @classmethod
+    def empty_colors_when_missing(cls, value):
+        return value or []
