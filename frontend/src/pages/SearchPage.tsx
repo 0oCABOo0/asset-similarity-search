@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AutoAwesomeRounded, CheckCircleRounded, CloudUploadOutlined, ImageOutlined,
-  SearchRounded, TuneRounded, CloseRounded, PsychologyAltRounded,
+  CheckCircleRounded, CloudUploadOutlined, ImageOutlined,
+  SearchRounded, CloseRounded, PsychologyAltRounded,
 } from '@mui/icons-material';
 import {
   Alert, Box, Button, Chip, CircularProgress, Grid, IconButton, MenuItem,
